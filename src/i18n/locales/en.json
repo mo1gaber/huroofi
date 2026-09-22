@@ -1,0 +1,156 @@
+{
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "edit": "Edit",
+    "add": "Add",
+    "search": "Search...",
+    "error": "An error occurred"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "students": "Students",
+    "teachers": "Teachers",
+    "groups": "Groups",
+    "classes": "Classes",
+    "subjects": "Subjects",
+    "schedule": "Schedule",
+    "attendance": "Attendance",
+    "financials": "Financials",
+    "assignments": "Assignments",
+    "quizzes": "Quizzes",
+    "notes": "Study Notes",
+    "announcements": "Announcements",
+    "notifications": "Notifications",
+    "profile": "Profile",
+    "logout": "Logout",
+    "role_admin": "Admin",
+    "role_teacher": "Teacher",
+    "role_student": "Student"
+  },
+  "student_dashboard": {
+    "welcome": "Welcome,",
+    "welcome_desc": "Nour Al-Bayan — Welcome to your student portal.",
+    "upcoming_assignments": "Upcoming Assignments",
+    "view_all": "View All",
+    "no_assignments": "No upcoming assignments.",
+    "recent_announcements": "Recent Announcements",
+    "no_announcements": "No new announcements.",
+    "quick_links": {
+      "schedule": "My Schedule",
+      "assignments": "My Assignments",
+      "quizzes": "Quizzes",
+      "grades": "My Grades",
+      "notes": "Study Notes",
+      "notifications": "Notifications"
+    }
+  },
+  "student_pages": {
+    "schedule": {
+      "title": "Weekly Schedule",
+      "subtitle": "Your class timetable for the week.",
+      "empty": "No schedule published yet.",
+      "days": {
+        "0": "Sunday",
+        "1": "Monday",
+        "2": "Tuesday",
+        "3": "Wednesday",
+        "4": "Thursday",
+        "5": "Friday",
+        "6": "Saturday"
+      }
+    },
+    "assignments": {
+      "title": "Assignments",
+      "subtitle": "Track your course assignments and submissions.",
+      "upcoming": "Upcoming Assignments",
+      "past": "Past Assignments",
+      "empty_upcoming": "No upcoming assignments.",
+      "empty_past": "No past assignments.",
+      "due": "Due:",
+      "submitted": "Submitted",
+      "not_submitted": "Not Submitted",
+      "grade": "Grade:"
+    },
+    "quizzes": {
+      "title": "Quizzes",
+      "subtitle": "Take online quizzes and track your scores.",
+      "empty": "No quizzes available yet.",
+      "questions": "Questions",
+      "time_limit": "Time Limit: {{time}} min",
+      "start": "Start Quiz",
+      "completed": "Completed: {{score}}%",
+      "take": {
+        "time_remaining": "Time Remaining",
+        "question": "Question {{current}} of {{total}}",
+        "submit": "Submit Quiz",
+        "submitting": "Submitting...",
+        "return": "Return to Quizzes",
+        "confirm": "Are you sure you want to submit the quiz?",
+        "prev": "Previous",
+        "next": "Next"
+      }
+    },
+    "grades": {
+      "title": "Grades",
+      "subtitle": "Track your academic progress and scores.",
+      "avg": "Average Score",
+      "total": "Total Assessments",
+      "empty": "No grades published yet.",
+      "feedback": "Feedback:",
+      "table": {
+        "assessment": "Assessment",
+        "group": "Group",
+        "score": "Score",
+        "grade": "Grade",
+        "published": "Published"
+      }
+    },
+    "attendance": {
+      "title": "Attendance Record",
+      "subtitle": "Track your class attendance.",
+      "total_classes": "Total Classes",
+      "present": "Present",
+      "absent": "Absent",
+      "rate": "Attendance Rate",
+      "empty": "No attendance records found.",
+      "status_present": "Present",
+      "status_absent": "Absent",
+      "status_late": "Late",
+      "status_excused": "Excused"
+    },
+    "announcements": {
+      "title": "Announcements",
+      "subtitle": "Important updates and news from the center.",
+      "empty": "No announcements yet.",
+      "pinned": "Pinned"
+    },
+    "notifications": {
+      "title": "Notifications",
+      "subtitle": "Stay up to date with your latest alerts.",
+      "mark_all_read": "Mark All as Read",
+      "empty": "No notifications.",
+      "unread": "{{count}} unread notifications",
+      "caught_up": "All caught up!"
+    },
+    "profile": {
+      "title": "My Profile",
+      "subtitle": "Manage your personal information.",
+      "full_name": "Full Name",
+      "email": "Email Address (Read only)",
+      "phone": "Phone Number",
+      "role": "Role",
+      "join_date": "Join Date",
+      "status_active": "Active",
+      "account_settings": "Account Settings",
+      "change_password": "Change Password",
+      "new_password": "New Password",
+      "leave_blank": "Leave blank to keep current password",
+      "save_changes": "Save Profile Changes",
+      "update_success": "Profile updated successfully!",
+      "update_error": "Failed to update profile"
+    }
+  }
+}

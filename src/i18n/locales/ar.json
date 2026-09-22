@@ -1,0 +1,156 @@
+{
+  "common": {
+    "loading": "جاري التحميل...",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "delete": "حذف",
+    "edit": "تعديل",
+    "add": "إضافة",
+    "search": "بحث...",
+    "error": "حدث خطأ"
+  },
+  "nav": {
+    "dashboard": "اللوحة الرئيسية",
+    "students": "الطلاب",
+    "teachers": "المعلمين",
+    "groups": "المجموعات",
+    "classes": "الصفوف الدراسية",
+    "subjects": "المواد الدراسية",
+    "schedule": "الجدول الأسبوعي",
+    "attendance": "الحضور والغياب",
+    "financials": "الماليات",
+    "assignments": "الواجبات",
+    "quizzes": "الاختبارات",
+    "notes": "المذكرات والملازم",
+    "announcements": "الإعلانات",
+    "notifications": "الإشعارات",
+    "profile": "الملف الشخصي",
+    "logout": "تسجيل الخروج",
+    "role_admin": "مدير النظام",
+    "role_teacher": "معلم",
+    "role_student": "طالب"
+  },
+  "student_dashboard": {
+    "welcome": "أهلاً بك،",
+    "welcome_desc": "نور البيان — مرحباً بك في بوابتك التعليمية.",
+    "upcoming_assignments": "الواجبات القادمة",
+    "view_all": "عرض الكل",
+    "no_assignments": "لا توجد واجبات قادمة.",
+    "recent_announcements": "أحدث الإعلانات",
+    "no_announcements": "لا توجد إعلانات جديدة.",
+    "quick_links": {
+      "schedule": "جدولي",
+      "assignments": "واجباتي",
+      "quizzes": "الاختبارات",
+      "grades": "درجاتي",
+      "notes": "مذكراتي",
+      "notifications": "الإشعارات"
+    }
+  },
+  "student_pages": {
+    "schedule": {
+      "title": "الجدول الأسبوعي",
+      "subtitle": "جدول حصصك الأسبوعي في المركز.",
+      "empty": "لا توجد جداول منشورة بعد.",
+      "days": {
+        "0": "الأحد",
+        "1": "الاثنين",
+        "2": "الثلاثاء",
+        "3": "الأربعاء",
+        "4": "الخميس",
+        "5": "الجمعة",
+        "6": "السبت"
+      }
+    },
+    "assignments": {
+      "title": "الواجبات",
+      "subtitle": "تابع واجباتك وتكليفاتك.",
+      "upcoming": "الواجبات القادمة",
+      "past": "الواجبات السابقة",
+      "empty_upcoming": "لا توجد واجبات قادمة.",
+      "empty_past": "لا توجد واجبات سابقة.",
+      "due": "تاريخ التسليم:",
+      "submitted": "تم التسليم",
+      "not_submitted": "لم يتم التسليم",
+      "grade": "الدرجة:"
+    },
+    "quizzes": {
+      "title": "الاختبارات",
+      "subtitle": "أداء الاختبارات ومتابعة النتائج.",
+      "empty": "لا توجد اختبارات متاحة حالياً.",
+      "questions": "أسئلة",
+      "time_limit": "المدة: {{time}} دقيقة",
+      "start": "ابدأ الاختبار",
+      "completed": "مكتمل: {{score}}%",
+      "take": {
+        "time_remaining": "الوقت المتبقي",
+        "question": "سؤال {{current}} من {{total}}",
+        "submit": "تسليم الاختبار",
+        "submitting": "جاري التسليم...",
+        "return": "العودة للاختبارات",
+        "confirm": "هل أنت متأكد من تسليم الاختبار؟",
+        "prev": "السابق",
+        "next": "التالي"
+      }
+    },
+    "grades": {
+      "title": "الدرجات",
+      "subtitle": "تابع تقدمك الأكاديمي ودرجاتك.",
+      "avg": "المعدل العام",
+      "total": "إجمالي التقييمات",
+      "empty": "لا توجد درجات منشورة بعد.",
+      "feedback": "ملاحظات:",
+      "table": {
+        "assessment": "التقييم",
+        "group": "المجموعة",
+        "score": "الدرجة",
+        "grade": "التقدير",
+        "published": "تاريخ النشر"
+      }
+    },
+    "attendance": {
+      "title": "الحضور والغياب",
+      "subtitle": "سجل حضورك للحصص.",
+      "total_classes": "إجمالي الحصص",
+      "present": "حاضر",
+      "absent": "غائب",
+      "rate": "نسبة الحضور",
+      "empty": "لا يوجد سجل حضور.",
+      "status_present": "حاضر",
+      "status_absent": "غائب",
+      "status_late": "متأخر",
+      "status_excused": "بعذر"
+    },
+    "announcements": {
+      "title": "الإعلانات",
+      "subtitle": "تحديثات وأخبار المركز.",
+      "empty": "لا توجد إعلانات حالياً.",
+      "pinned": "مثبت"
+    },
+    "notifications": {
+      "title": "الإشعارات",
+      "subtitle": "تابع أحدث التنبيهات.",
+      "mark_all_read": "تحديد الكل كمقروء",
+      "empty": "لا توجد إشعارات.",
+      "unread": "{{count}} إشعار غير مقروء",
+      "caught_up": "ليس لديك أي إشعارات جديدة!"
+    },
+    "profile": {
+      "title": "الملف الشخصي",
+      "subtitle": "إدارة بياناتك الشخصية.",
+      "full_name": "الاسم بالكامل",
+      "email": "البريد الإلكتروني (للقراءة فقط)",
+      "phone": "رقم الهاتف",
+      "role": "الصلاحية",
+      "join_date": "تاريخ الانضمام",
+      "status_active": "نشط",
+      "account_settings": "إعدادات الحساب",
+      "change_password": "تغيير كلمة المرور",
+      "new_password": "كلمة المرور الجديدة",
+      "leave_blank": "اتركه فارغاً للاحتفاظ بكلمة المرور الحالية",
+      "save_changes": "حفظ التغييرات",
+      "update_success": "تم تحديث الملف الشخصي بنجاح!",
+      "update_error": "فشل تحديث الملف الشخصي"
+    }
+  }
+}
