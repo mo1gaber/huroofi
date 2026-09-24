@@ -2,7 +2,7 @@ import { Modal } from '../ui/Modal';
 import { Avatar } from '../ui/Avatar';
 import { Badge } from '../ui/Badge';
 import { Card } from '../ui/Card';
-import { Phone, Calendar } from 'lucide-react';
+import { Phone, Calendar, Mail, Lock } from 'lucide-react';
 import { formatDate } from '../../utils';
 import type { Profile } from '../../types';
 
@@ -44,23 +44,29 @@ export function TeacherDetailModal({ open, onClose, teacher }: TeacherDetailModa
 
         {/* Overview */}
         <Card padding="sm" className="space-y-3">
-          <h3 className="text-xs font-semibold uppercase text-indigo-400 tracking-wider">Contact & Staff Info</h3>
+          <h3 className="text-xs font-semibold uppercase text-indigo-400 tracking-wider">بيانات الحساب والتواصل</h3>
           <div className="space-y-2 text-sm">
             <div className="flex justify-between py-1 border-b border-gray-800">
-              <span className="text-gray-400">Full Name</span>
+              <span className="text-gray-400">الاسم بالكامل</span>
               <span className="text-gray-100 font-medium">{teacher.full_name}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-gray-800">
-              <span className="text-gray-400">Email</span>
-              <span className="text-gray-100 font-medium">{teacher.email}</span>
+              <span className="text-gray-400 flex items-center gap-2"><Mail className="h-4 w-4"/> الإيميل</span>
+              <span className="text-indigo-400 font-mono text-xs font-medium" dir="ltr">{teacher.email}</span>
             </div>
             <div className="flex justify-between py-1 border-b border-gray-800">
-              <span className="text-gray-400">Phone</span>
+              <span className="text-gray-400 flex items-center gap-2"><Lock className="h-4 w-4"/> كلمة السر</span>
+              <span className="text-amber-400 font-mono text-xs font-medium" dir="ltr">
+                {(teacher as any).plain_password || '—'}
+              </span>
+            </div>
+            <div className="flex justify-between py-1 border-b border-gray-800">
+              <span className="text-gray-400 flex items-center gap-2"><Phone className="h-4 w-4"/> الهاتف</span>
               <span className="text-gray-100 font-medium">{teacher.phone || 'N/A'}</span>
             </div>
             <div className="flex justify-between py-1">
-              <span className="text-gray-400">Staff Status</span>
-              <Badge variant="success" size="sm">Active Faculty</Badge>
+              <span className="text-gray-400">الحالة</span>
+              <Badge variant="success" size="sm">نشط</Badge>
             </div>
           </div>
         </Card>

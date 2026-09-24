@@ -97,6 +97,7 @@ export default function TeachersPage() {
             role: 'teacher',
             phone: phone.trim() || null,
             is_active: true,
+            plain_password: password.trim(),
           }, { onConflict: 'id' });
         }
       } finally {

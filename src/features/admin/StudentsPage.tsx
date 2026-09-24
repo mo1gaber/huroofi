@@ -91,6 +91,7 @@ export default function StudentsPage() {
           role: 'student',
           phone: phone.trim() || null,
           is_active: true,
+          plain_password: password.trim(),
         }, { onConflict: 'id' });
       }
     },

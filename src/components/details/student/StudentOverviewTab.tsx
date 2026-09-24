@@ -32,6 +32,16 @@ export function StudentOverviewTab({ student }: { student: Profile }) {
               <span className="text-gray-100 font-medium">{student.full_name}</span>
             </div>
             <div className="flex justify-between py-2 border-b border-gray-800">
+              <span className="text-gray-400 flex items-center gap-2"><Mail className="h-4 w-4"/> الإيميل</span>
+              <span className="text-indigo-400 font-mono text-xs font-medium" dir="ltr">{student.email}</span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-gray-800">
+              <span className="text-gray-400 flex items-center gap-2"><span className="text-base">🔑</span> كلمة السر</span>
+              <span className="text-amber-400 font-mono text-xs font-medium" dir="ltr">
+                {(student as any).plain_password || '—'}
+              </span>
+            </div>
+            <div className="flex justify-between py-2 border-b border-gray-800">
               <span className="text-gray-400 flex items-center gap-2"><Phone className="h-4 w-4"/> رقم الهاتف</span>
               <span className="text-gray-100 font-medium" dir="ltr">{student.phone || 'غير مسجل'}</span>
             </div>
