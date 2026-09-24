@@ -28,6 +28,7 @@ import NotificationsPage from '../features/admin/NotificationsPage';
 import TeacherDashboard from '../features/teacher/TeacherDashboard';
 import TeacherAttendancePage from '../features/teacher/TeacherAttendancePage';
 import TeacherNotesPage from '../features/teacher/TeacherNotesPage';
+import TeacherSchedulePage from '../features/teacher/TeacherSchedulePage';
 
 // Student Pages
 import StudentDashboard from '../features/student/StudentDashboard';
@@ -66,6 +67,7 @@ export const router = createBrowserRouter([
 
   // Teacher Routes
   { path: '/teacher', element: <ProtectedRoute allowedRoles={['teacher']}><TeacherDashboard /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
+  { path: '/teacher/schedule', element: <ProtectedRoute allowedRoles={['teacher']}><TeacherSchedulePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
   { path: '/teacher/groups', element: <ProtectedRoute allowedRoles={['teacher']}><GroupsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
   { path: '/teacher/attendance', element: <ProtectedRoute allowedRoles={['teacher']}><TeacherAttendancePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
   { path: '/teacher/assignments', element: <ProtectedRoute allowedRoles={['teacher']}><AssignmentsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
