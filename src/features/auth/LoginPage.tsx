@@ -70,8 +70,8 @@ export default function LoginPage() {
 
         <div className="relative text-center max-w-md">
           {/* Logo */}
-          <div className="inline-flex p-4 rounded-2xl mb-6 border shadow-2xl bg-white" style={{ borderColor: 'rgba(212,160,23,0.4)' }}>
-            <img src="/logo.png" alt="Baiyan Education" className="h-24 object-contain" onError={(e) => { e.currentTarget.src = '/icons/icon.svg'; e.currentTarget.className = 'h-14 w-14'; }} />
+          <div className="inline-flex rounded-full mb-6 shadow-2xl overflow-hidden border-2" style={{ borderColor: 'rgba(212,160,23,0.4)', width: '120px', height: '120px' }}>
+            <img src="/logo.png" alt="Baiyan Education" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.src = '/icons/icon.svg'; }} />
           </div>
 
           {/* Chinese title */}
@@ -124,8 +124,8 @@ export default function LoginPage() {
 
           {/* Mobile logo */}
           <div className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="p-2 rounded-xl bg-white border border-gray-200 shadow-sm flex items-center justify-center">
-              <img src="/logo.png" alt="Logo" className="h-8 object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+            <div className="w-10 h-10 rounded-full border border-gray-700 shadow-sm overflow-hidden shrink-0">
+              <img src="/logo.png" alt="Logo" className="w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
             </div>
             <span className="text-xl font-bold text-gray-100">百言教育 (Baiyan)</span>
           </div>

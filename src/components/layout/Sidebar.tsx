@@ -94,8 +94,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         {/* Logo Header */}
         <div className="flex items-center justify-between h-16 px-6" style={{ borderBottom: '1px solid rgba(192,57,43,0.18)' }}>
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl flex items-center justify-center shadow-md bg-white p-1">
-              <img src="/logo.png" alt="Logo" className="h-full w-full object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
+            <div className="h-9 w-9 rounded-full shadow-md overflow-hidden shrink-0 border border-gray-700">
+              <img src="/logo.png" alt="Logo" className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
             </div>
             <div className="flex flex-col">
               <span className="font-bold text-gray-100 text-base tracking-tight leading-none">百言教育</span>
