@@ -15,7 +15,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { user, isLoading, setUser, setLoading, clearAuth } = useAuthStore();
+  const { user, isLoading, setUser, setLoading, clearAuth, isCreatingUser } = useAuthStore();
 
   useEffect(() => {
     // If we have a logged-in user in store, check session or load profile
@@ -31,6 +31,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
+        // Skip if we are in the middle of creating a new user
+        if (useAuthStore.getState().isCreatingUser) return;
+
         if (session?.user) {
           await loadProfile(session.user.id);
         } else if (_event === 'SIGNED_OUT') {

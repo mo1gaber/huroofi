@@ -14,9 +14,11 @@ import { supabase } from '../../lib/supabase';
 import { formatDate } from '../../utils';
 import toast from 'react-hot-toast';
 import type { Profile } from '../../types';
+import { useAuthStore } from '../../store/authStore';
 
 export default function TeachersPage() {
   const queryClient = useQueryClient();
+  const { setIsCreatingUser } = useAuthStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [deletingTeacher, setDeletingTeacher] = useState<Profile | null>(null);
@@ -49,50 +51,57 @@ export default function TeachersPage() {
 
       const cleanEmail = email.trim().toLowerCase();
 
-      // 1. Save admin session BEFORE creating new user (signUp replaces session)
+      // 1. Save admin session BEFORE creating new user
       const { data: { session: adminSession } } = await supabase.auth.getSession();
 
-      // 2. Create the new teacher auth account
-      const { data: authData, error: signUpError } = await supabase.auth.signUp({
-        email: cleanEmail,
-        password: password.trim(),
-        options: {
-          data: {
+      // 2. Set flag to prevent AuthProvider from switching to the new user
+      setIsCreatingUser(true);
+
+      try {
+        // 3. Create the new teacher auth account
+        const { data: authData, error: signUpError } = await supabase.auth.signUp({
+          email: cleanEmail,
+          password: password.trim(),
+          options: {
+            data: {
+              full_name: fullName.trim(),
+              role: 'teacher',
+              phone: phone.trim() || null,
+            },
+          },
+        });
+
+        // 4. Restore admin session immediately
+        if (adminSession) {
+          await supabase.auth.setSession({
+            access_token: adminSession.access_token,
+            refresh_token: adminSession.refresh_token,
+          });
+        }
+
+        if (signUpError) {
+          if (signUpError.message.toLowerCase().includes('rate limit')) {
+            throw new Error('تجاوزت حد الإضافة. انتظر دقيقة وحاول تاني.');
+          }
+          if (signUpError.message.toLowerCase().includes('already registered')) {
+            throw new Error('الإيميل ده موجود بالفعل.');
+          }
+          throw new Error(signUpError.message);
+        }
+
+        if (authData.user) {
+          await supabase.from('profiles').upsert({
+            id: authData.user.id,
+            email: cleanEmail,
             full_name: fullName.trim(),
             role: 'teacher',
             phone: phone.trim() || null,
-          },
-        },
-      });
-
-      // 3. Restore admin session immediately so admin stays logged in
-      if (adminSession) {
-        await supabase.auth.setSession({
-          access_token: adminSession.access_token,
-          refresh_token: adminSession.refresh_token,
-        });
-      }
-
-      if (signUpError) {
-        if (signUpError.message.toLowerCase().includes('rate limit')) {
-          throw new Error('تجاوزت حد الإضافة. انتظر دقيقة وحاول تاني.');
+            is_active: true,
+          }, { onConflict: 'id' });
         }
-        if (signUpError.message.toLowerCase().includes('already registered')) {
-          throw new Error('الإيميل ده موجود بالفعل.');
-        }
-        throw new Error(signUpError.message);
-      }
-
-      if (authData.user) {
-        // Upsert profile to ensure role and phone are set correctly
-        await supabase.from('profiles').upsert({
-          id: authData.user.id,
-          email: cleanEmail,
-          full_name: fullName.trim(),
-          role: 'teacher',
-          phone: phone.trim() || null,
-          is_active: true,
-        }, { onConflict: 'id' });
+      } finally {
+        // 5. Always clear the flag
+        setIsCreatingUser(false);
       }
     },
     onSuccess: () => {
