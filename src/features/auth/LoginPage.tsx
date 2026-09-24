@@ -53,7 +53,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex overflow-hidden" style={{ background: '#0a0404' }}>
+    <div className="min-h-[100dvh] flex overflow-hidden" style={{ background: '#0a0404' }}>
 
       {/* Left: Hero — Chinese Theme */}
       <div className="hidden lg:flex lg:w-1/2 relative flex-col items-center justify-center p-12" style={{ background: 'linear-gradient(135deg, #6b0000 0%, #a00000 40%, #7a0000 70%, #2a0000 100%)' }}>
