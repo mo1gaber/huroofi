@@ -13,6 +13,15 @@ declare const self: ServiceWorkerGlobalScope & {
 precacheAndRoute(self.__WB_MANIFEST || []);
 cleanupOutdatedCaches();
 
+// Force immediate update
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event: any) => {
+  event.waitUntil(self.clients.claim());
+});
+
 // Cache strategies
 registerRoute(
   ({ url }) => url.pathname.includes('/rest/v1/'),
