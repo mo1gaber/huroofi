@@ -9,6 +9,7 @@ import { User, Mail, Phone, Lock, Save } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
+import { QRCodeSVG } from 'qrcode.react';
 
 export default function StudentProfilePage() {
   const { user, setUser } = useAuthStore();
@@ -58,6 +59,15 @@ export default function StudentProfilePage() {
             <span className="inline-block mt-2 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-500/10 text-indigo-400 capitalize border border-indigo-500/20">
               {t('student_pages.profile.role')}: {t(`nav.role_${user?.role}`) || user?.role}
             </span>
+          </div>
+          
+          <div className="ml-auto mt-4 sm:mt-0 flex flex-col items-center bg-white p-3 rounded-xl shadow-inner">
+            {user?.id && (
+              <>
+                <QRCodeSVG value={user.id} size={100} bgColor="#ffffff" fgColor="#000000" level="M" />
+                <p className="text-[10px] text-gray-500 mt-2 text-center w-full">QR Code</p>
+              </>
+            )}
           </div>
         </Card>
 
