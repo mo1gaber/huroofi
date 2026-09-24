@@ -5,6 +5,7 @@ import { AppShell } from '../../components/layout/AppShell';
 import { StatCard, Card, CardHeader } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { CardSkeleton } from '../../components/ui/Spinner';
+import { QRCodeSVG } from 'qrcode.react';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../store/authStore';
 import { formatDate } from '../../utils';
@@ -100,6 +101,24 @@ export default function StudentDashboard() {
             );
           })}
         </div>
+
+        {/* Student QR Code Card */}
+        {user?.id && (
+          <Card className="flex flex-col items-center justify-center p-6 bg-gradient-to-br from-gray-900 to-black border-gray-800">
+            <h3 className="text-lg font-bold text-gray-100 mb-4">{t('student_dashboard.your_qr_code', 'البطاقة الذكية (QR Code)')}</h3>
+            <div className="bg-white p-4 rounded-2xl shadow-xl">
+              <QRCodeSVG 
+                value={user.id} 
+                size={180} 
+                bgColor={"#ffffff"} 
+                fgColor={"#0a0404"} 
+                level={"M"} 
+                includeMargin={false}
+              />
+            </div>
+            <p className="text-xs text-gray-400 mt-4 text-center">أظهر هذا الرمز للمعلم لتسجيل الحضور<br/>(Please show this to record attendance)</p>
+          </Card>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Upcoming Assignments */}

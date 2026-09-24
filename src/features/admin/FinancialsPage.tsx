@@ -17,10 +17,12 @@ import { supabase } from '../../lib/supabase';
 import { formatDate, formatCurrency } from '../../utils';
 import toast from 'react-hot-toast';
 import type { Payment, PayrollRecord, Expense, PaymentStatus, PaymentMethod, UserRole, Profile, ExpenseCategory } from '../../types';
+import { useTranslation } from 'react-i18next';
 
 export default function FinancialsPage() {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
+  const { t } = useTranslation();
 
   if (user?.role !== 'admin') {
     return (
@@ -283,13 +285,13 @@ export default function FinancialsPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" onClick={() => setIsRecordPaymentOpen(true)} leftIcon={<Plus className="h-4 w-4" />}>
-              Record Payment
+              {t('finance.record_payment', 'Record Payment')}
             </Button>
             <Button size="sm" variant="secondary" onClick={() => setIsRecordExpenseOpen(true)} leftIcon={<Receipt className="h-4 w-4" />}>
-              Log Expense
+              {t('finance.log_expense', 'Log Expense')}
             </Button>
             <Button size="sm" variant="outline" onClick={() => setIsProcessPayrollOpen(true)} leftIcon={<Wallet className="h-4 w-4" />}>
-              Process Payroll
+              {t('finance.process_payroll', 'Process Payroll')}
             </Button>
           </div>
         </div>
@@ -297,10 +299,10 @@ export default function FinancialsPage() {
         {/* Custom Tabs */}
         <div className="flex overflow-x-auto space-x-1 border-b border-gray-800 scrollbar-hide">
           {[
-            { id: 'dashboard', label: 'BOM Dashboard', icon: TrendingUp },
-            { id: 'payments', label: 'Revenue (AR)', icon: DollarSign },
-            { id: 'expenses', label: 'Expenses (AP)', icon: Receipt },
-            { id: 'payroll', label: 'Payroll & Comm.', icon: UserCheck },
+            { id: 'dashboard', label: t('finance.tab_dashboard', '财务总览'), icon: TrendingUp },
+            { id: 'payments', label: t('finance.tab_revenue', '收入 (AR)'), icon: DollarSign },
+            { id: 'expenses', label: t('finance.tab_expenses', '支出 (AP)'), icon: Receipt },
+            { id: 'payroll', label: t('finance.tab_payroll', '薪资 & 佣金'), icon: UserCheck },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -326,26 +328,26 @@ export default function FinancialsPage() {
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                   <StatCard
-                    label="Net Profit"
+                    label={t('finance.net_profit', '净利润')}
                     value={formatCurrency(netProfit)}
                     icon={<TrendingUp className="h-6 w-6 text-emerald-400" />}
-                    trend={{ value: 12, label: "this month" }}
+                    trend={{ value: 12, label: t('finance.this_month', 'this month') }}
                     color={netProfit >= 0 ? 'emerald' : 'rose'}
                   />
                   <StatCard
-                    label="Total Revenue (Collected)"
+                    label={t('finance.total_revenue', '总收入')}
                     value={formatCurrency(totalRevenue)}
                     icon={<DollarSign className="h-6 w-6 text-indigo-400" />}
                     color="indigo"
                   />
                   <StatCard
-                    label="Total Operational Expenses"
+                    label={t('finance.total_expenses', '总运营支出')}
                     value={formatCurrency(totalExpenses)}
                     icon={<Building className="h-6 w-6 text-amber-400" />}
                     color="orange"
                   />
                   <StatCard
-                    label="Total Payroll & Commissions"
+                    label={t('finance.total_payroll', '总薪资 & 佣金')}
                     value={formatCurrency(totalSalaries)}
                     icon={<Wallet className="h-6 w-6 text-purple-400" />}
                     color="violet"

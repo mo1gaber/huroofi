@@ -19,9 +19,9 @@ export default defineConfig({
         type: 'module',
       },
       manifest: {
-        name: 'بيان (Bayan) — Arabic Language Center (نور البيان)',
-        short_name: 'بيان (Bayan)',
-        description: 'بيان (Bayan) — Complete educational center management PWA for students, teachers, and administrators.',
+        name: '百言教育 (Baiyan Education)',
+        short_name: '百言 (Baiyan)',
+        description: '百言教育 (Baiyan Education) — Complete educational center management PWA.',
         theme_color: '#4f46e5',
         background_color: '#030712',
         display: 'standalone',

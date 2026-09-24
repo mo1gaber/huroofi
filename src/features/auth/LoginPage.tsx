@@ -70,19 +70,19 @@ export default function LoginPage() {
 
         <div className="relative text-center max-w-md">
           {/* Logo */}
-          <div className="inline-flex p-4 rounded-2xl mb-6 border shadow-2xl" style={{ background: 'rgba(212,160,23,0.15)', borderColor: 'rgba(212,160,23,0.4)' }}>
-            <GraduationCap className="h-14 w-14" style={{ color: '#D4A017' }} />
+          <div className="inline-flex p-4 rounded-2xl mb-6 border shadow-2xl bg-white" style={{ borderColor: 'rgba(212,160,23,0.4)' }}>
+            <img src="/logo.png" alt="Baiyan Education" className="h-24 object-contain" onError={(e) => { e.currentTarget.src = '/icons/icon.svg'; e.currentTarget.className = 'h-14 w-14'; }} />
           </div>
 
-          {/* Arabic title */}
-          <h1 className="text-5xl font-extrabold text-white mb-1 leading-tight tracking-tight" dir="rtl">
-            مركز بيان
+          {/* Chinese title */}
+          <h1 className="text-5xl font-extrabold text-white mb-1 leading-tight tracking-tight">
+            百言教育
           </h1>
           <p className="text-xl font-semibold mb-2" style={{ color: '#D4A017' }}>
-            Bayan Arabic Center
+            Baiyan Education
           </p>
-          <p className="text-sm mb-3" style={{ color: 'rgba(255,200,100,0.8)' }} dir="rtl">
-            نور البيان — المركز التعليمي المتقدم
+          <p className="text-sm mb-3" style={{ color: 'rgba(255,200,100,0.8)' }}>
+            بويا للخدمات التعليمية
           </p>
 
           {/* Chinese subtitle */}
@@ -124,10 +124,10 @@ export default function LoginPage() {
 
           {/* Mobile logo */}
           <div className="lg:hidden flex items-center gap-3 mb-8">
-            <div className="p-2.5 rounded-xl" style={{ background: 'linear-gradient(135deg, #a00000, #C0392B)' }}>
-              <GraduationCap className="h-6 w-6 text-white" />
+            <div className="p-2 rounded-xl bg-white border border-gray-200 shadow-sm flex items-center justify-center">
+              <img src="/logo.png" alt="Logo" className="h-8 object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
             </div>
-            <span className="text-xl font-bold text-gray-100">مركز بيان (Bayan Center)</span>
+            <span className="text-xl font-bold text-gray-100">百言教育 (Baiyan)</span>
           </div>
 
           <div className="flex items-center gap-2 mb-2">
@@ -188,7 +188,7 @@ export default function LoginPage() {
 
           {/* Bottom branding */}
           <p className="text-center text-xs text-gray-600 mt-8">
-            © 2025 مركز بيان — Bayan Arabic Center
+            © 2025 百言教育 — Baiyan Education
           </p>
         </div>
       </div>

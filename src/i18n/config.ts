@@ -17,7 +17,7 @@ i18n
   .use(initReactI18next)
   .init({
     resources,
-    fallbackLng: 'ar', // Default to Arabic
+    fallbackLng: 'zh', // Default to Chinese
     interpolation: {
       escapeValue: false // React already escapes values
     },

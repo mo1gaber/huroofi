@@ -101,11 +101,18 @@ export function QrScannerModal({ open, onClose, groupId, sessionDate }: QrScanne
 
     let stopped = false;
 
-    reader.decodeFromVideoDevice(undefined, videoRef.current, (result, err) => {
+    // Prefer back camera
+    reader.decodeFromConstraints({ video: { facingMode: 'environment' } }, videoRef.current, (result, err) => {
       if (result && !processingRef.current && !stopped) {
         processQrCode(result.getText());
       }
-    }).catch(console.error);
+    }).catch((err) => {
+      console.error('Camera Error:', err);
+      if (!stopped) {
+        setScanState('error');
+        setLastStudent('فشل في تشغيل الكاميرا (تأكد من إعطاء الصلاحيات)');
+      }
+    });
 
     return () => {
       stopped = true;

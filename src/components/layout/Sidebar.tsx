@@ -94,13 +94,12 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         {/* Logo Header */}
         <div className="flex items-center justify-between h-16 px-6" style={{ borderBottom: '1px solid rgba(192,57,43,0.18)' }}>
           <Link to="/" className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl flex items-center justify-center shadow-md"
-              style={{ background: 'linear-gradient(135deg, #7a0000, #C0392B)' }}>
-              <GraduationCap className="h-5 w-5 text-white" />
+            <div className="h-9 w-9 rounded-xl flex items-center justify-center shadow-md bg-white p-1">
+              <img src="/logo.png" alt="Logo" className="h-full w-full object-contain" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
             </div>
             <div className="flex flex-col">
-              <span className="font-bold text-gray-100 text-base tracking-tight leading-none">Nour Al-Bayan</span>
-              <span className="text-[10px] font-semibold mt-0.5 leading-none" style={{ color: '#D4A017' }} dir="rtl">نور البيان</span>
+              <span className="font-bold text-gray-100 text-base tracking-tight leading-none">百言教育</span>
+              <span className="text-[10px] font-semibold mt-0.5 leading-none text-gray-400">Baiyan Education</span>
             </div>
           </Link>
           <button

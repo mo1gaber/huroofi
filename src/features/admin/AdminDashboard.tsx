@@ -13,6 +13,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend
 } from 'recharts';
+import { useTranslation } from 'react-i18next';
 
 interface DashboardCounts {
   students: number;
@@ -70,6 +71,8 @@ const gradeDistribution = [
 ];
 
 export default function AdminDashboard() {
+  const { t } = useTranslation();
+  
   const { data: stats, isLoading: statsLoading } = useQuery({
     queryKey: ['admin-stats'],
     queryFn: fetchDashboardStats,
@@ -81,14 +84,13 @@ export default function AdminDashboard() {
   });
 
   return (
-    <AppShell title="Admin Dashboard">
+    <AppShell title={t('admin.dashboard', 'Admin Dashboard')}>
       <div className="space-y-6 page-enter">
         <div>
           <h1 className="text-2xl font-bold text-gray-100 flex items-center gap-2 flex-wrap">
-            <span>Welcome to Nour Al-Bayan Dashboard</span>
-            <span className="text-indigo-400 font-semibold text-xl" dir="rtl" lang="ar">(نور البيان)</span>
+            <span>{t('admin.welcome', 'Welcome to Baiyan Education Dashboard')}</span>
           </h1>
-          <p className="text-gray-500 mt-1">Here's what's happening at Nour Al-Bayan today.</p>
+          <p className="text-gray-500 mt-1">{t('admin.subtitle', "Here's what's happening at Baiyan Education today.")}</p>
         </div>
 
         {statsLoading ? (
@@ -97,16 +99,16 @@ export default function AdminDashboard() {
           </div>
         ) : (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard label="Total Students" value={stats?.students ?? 0} icon={<GraduationCap className="h-6 w-6" />} color="indigo" />
-            <StatCard label="Teachers" value={stats?.teachers ?? 0} icon={<Users className="h-6 w-6" />} color="emerald" />
-            <StatCard label="Active Groups" value={stats?.groups ?? 0} icon={<BookOpen className="h-6 w-6" />} color="violet" />
-            <StatCard label="Active Quizzes" value={stats?.activeQuizzes ?? 0} icon={<Brain className="h-6 w-6" />} color="orange" />
+            <StatCard label={t('admin.total_students', 'Total Students')} value={stats?.students ?? 0} icon={<GraduationCap className="h-6 w-6" />} color="indigo" />
+            <StatCard label={t('admin.total_teachers', 'Teachers')} value={stats?.teachers ?? 0} icon={<Users className="h-6 w-6" />} color="emerald" />
+            <StatCard label={t('admin.active_groups', 'Active Groups')} value={stats?.groups ?? 0} icon={<BookOpen className="h-6 w-6" />} color="violet" />
+            <StatCard label={t('admin.active_quizzes', 'Active Quizzes')} value={stats?.activeQuizzes ?? 0} icon={<Brain className="h-6 w-6" />} color="orange" />
           </div>
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <Card className="lg:col-span-2">
-            <CardHeader title="Weekly Attendance" subtitle="This week's attendance overview" icon={<Activity className="h-5 w-5" />} />
+            <CardHeader title={t('admin.weekly_attendance', 'Weekly Attendance')} subtitle={t('admin.weekly_attendance_desc', "This week's attendance overview")} icon={<Activity className="h-5 w-5" />} />
             <ResponsiveContainer width="100%" height={220}>
               <AreaChart data={attendanceTrend} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
                 <defs>
@@ -125,7 +127,7 @@ export default function AdminDashboard() {
           </Card>
 
           <Card>
-            <CardHeader title="Grade Distribution" subtitle="All groups average" icon={<TrendingUp className="h-5 w-5" />} />
+            <CardHeader title={t('admin.grade_distribution', 'Grade Distribution')} subtitle={t('admin.grade_dist_desc', 'All groups average')} icon={<TrendingUp className="h-5 w-5" />} />
             <ResponsiveContainer width="100%" height={220}>
               <PieChart>
                 <Pie data={gradeDistribution} innerRadius={50} outerRadius={75} paddingAngle={4} dataKey="value">
@@ -142,11 +144,11 @@ export default function AdminDashboard() {
 
         {/* Recent Announcements */}
         <Card>
-          <CardHeader title="Recent Center Announcements" subtitle="Latest notices broadcasted" icon={<FileText className="h-5 w-5" />} />
+          <CardHeader title={t('admin.recent_announcements', 'Recent Announcements')} subtitle={t('admin.latest_notices', 'Latest notices broadcasted')} icon={<FileText className="h-5 w-5" />} />
           {annLoading ? (
-            <p className="text-xs text-gray-500 py-4">Loading announcements...</p>
+            <p className="text-xs text-gray-500 py-4">{t('common.loading', 'Loading...')}</p>
           ) : announcements.length === 0 ? (
-            <p className="text-xs text-gray-500 py-4 text-center">No announcements posted yet.</p>
+            <p className="text-xs text-gray-500 py-4 text-center">{t('admin.no_recent_announcements', 'No announcements posted yet.')}</p>
           ) : (
             <div className="divide-y divide-gray-800">
               {announcements.map((ann: any) => (
