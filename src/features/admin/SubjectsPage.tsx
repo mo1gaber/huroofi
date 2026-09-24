@@ -35,16 +35,35 @@ export default function SubjectsPage() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      const { error } = await supabase.from('subjects').insert([{ name, code, description }]);
+      if (!name.trim()) throw new Error('اسم المادة مطلوب.');
+
+      // If code is empty send null to avoid unique constraint violation
+      const codeValue = code.trim() || null;
+
+      // If code is provided, check it doesn't already exist
+      if (codeValue) {
+        const { data: existing } = await supabase
+          .from('subjects')
+          .select('id')
+          .eq('code', codeValue)
+          .maybeSingle();
+        if (existing) throw new Error(`الكود "${codeValue}" مستخدم بالفعل في مادة أخرى.`);
+      }
+
+      const { error } = await supabase.from('subjects').insert([{
+        name: name.trim(),
+        code: codeValue,
+        description: description.trim() || null,
+      }]);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-subjects'] });
-      toast.success('Subject created');
+      toast.success('تم إضافة المادة بنجاح ✅');
       closeModal();
     },
     onError: (err: any) => {
-      toast.error(err.message || 'Failed to create subject');
+      toast.error(err.message || 'فشل إضافة المادة');
     },
   });
 
@@ -132,9 +151,9 @@ export default function SubjectsPage() {
           }
         >
           <div className="space-y-4">
-            <Input label="Subject Name" placeholder="e.g. Modern Standard Arabic (الفصحى)" value={name} onChange={(e) => setName(e.target.value)} />
-            <Input label="Subject Code" placeholder="e.g. MSA-101" value={code} onChange={(e) => setCode(e.target.value)} />
-            <Textarea label="Description / Syllabus" placeholder="Brief subject syllabus overview..." value={description} onChange={(e) => setDescription(e.target.value)} />
+            <Input label="اسم المادة *" placeholder="مثال: عربي فصحى أو Chinese Level 1" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input label="كود المادة (اختياري)" placeholder="مثال: MSA-101 — اتركه فاضي لو مش محتاجه" value={code} onChange={(e) => setCode(e.target.value)} />
+            <Textarea label="الوصف (اختياري)" placeholder="وصف مختصر للمادة..." value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
         </Modal>
 
