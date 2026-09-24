@@ -21,9 +21,13 @@ export default function TeacherAttendancePage() {
   const { data: groups = [] } = useQuery({
     queryKey: ['teacher-groups', user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from('groups').select('id, name');
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from('group_teachers')
+        .select('groups(id, name)')
+        .eq('teacher_id', user.id);
       if (error) throw error;
-      return (data as Group[]) || [];
+      return (data?.map((d: any) => d.groups) || []) as Group[];
     },
   });
 
