@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { ClipboardCheck, CheckCircle, XCircle, Clock, Save } from 'lucide-react';
+import { ClipboardCheck, CheckCircle, XCircle, Clock, Save, FileText } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Input';
@@ -17,6 +17,7 @@ export default function TeacherAttendancePage() {
   const [selectedGroup, setSelectedGroup] = useState('');
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [attendanceMap, setAttendanceMap] = useState<Record<string, AttendanceStatus>>({});
+  const [lectureNotes, setLectureNotes] = useState('');
 
   const { data: groups = [] } = useQuery({
     queryKey: ['teacher-groups', user?.id],
@@ -48,10 +49,33 @@ export default function TeacherAttendancePage() {
 
   const safeStudents = students ?? [];
 
+  // Fetch existing session notes for this group & date
+  useQuery({
+    queryKey: ['teacher-session-notes', selectedGroup, selectedDate],
+    enabled: !!selectedGroup && !!selectedDate,
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('attendance_sessions')
+        .select('notes')
+        .eq('group_id', selectedGroup)
+        .eq('session_date', selectedDate)
+        .maybeSingle();
+      if (data?.notes) {
+        setLectureNotes(data.notes);
+      } else {
+        setLectureNotes('');
+      }
+      return data;
+    },
+  });
+
   const saveAttendanceMutation = useMutation({
     mutationFn: async () => {
-      if (!selectedGroup) throw new Error('Please select a group first');
-      // Create session
+      if (!selectedGroup) throw new Error('يرجى اختيار مجموعة أولاً');
+      const savedAt = new Date().toISOString();
+      const currentNotes = lectureNotes.trim() || null;
+
+      // Create or update session
       let sessionId = null;
       const { data: existingSession } = await supabase
         .from('attendance_sessions')
@@ -62,10 +86,21 @@ export default function TeacherAttendancePage() {
 
       if (existingSession) {
         sessionId = existingSession.id;
+        await supabase
+          .from('attendance_sessions')
+          .update({ saved_at: savedAt, notes: currentNotes })
+          .eq('id', sessionId);
       } else {
         const { data: newSession, error: sErr } = await supabase
           .from('attendance_sessions')
-          .insert([{ group_id: selectedGroup, teacher_id: user?.id, session_date: selectedDate }])
+          .insert([{ 
+            group_id: selectedGroup, 
+            teacher_id: user?.id, 
+            session_date: selectedDate,
+            opened_at: savedAt,
+            saved_at: savedAt,
+            notes: currentNotes,
+          }])
           .select('id')
           .single();
         if (sErr) throw sErr;
@@ -84,10 +119,11 @@ export default function TeacherAttendancePage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-attendance'] });
-      toast.success('Attendance session saved successfully!');
+      queryClient.invalidateQueries({ queryKey: ['monitoring-sessions'] });
+      toast.success('✅ تم حفظ كشف الغياب وتقرير المحاضرة بنجاح!');
     },
     onError: (err: any) => {
-      toast.error(err.message || 'Failed to save attendance');
+      toast.error(err.message || 'فشل حفظ الكشف');
     },
   });
 
@@ -136,6 +172,23 @@ export default function TeacherAttendancePage() {
             />
           </div>
         </div>
+
+        {/* Lecture Explanation Notes */}
+        {selectedGroup && (
+          <Card className="bg-gray-900 border-gray-700/60 p-4 space-y-2">
+            <label className="block text-xs font-semibold text-gray-200 flex items-center gap-1.5">
+              <FileText className="h-4 w-4 text-indigo-400" />
+              <span>ما تم شرحه في المحاضرة (تقرير المدرس للأدمن):</span>
+            </label>
+            <textarea
+              rows={3}
+              value={lectureNotes}
+              onChange={(e) => setLectureNotes(e.target.value)}
+              placeholder="اكتب هنا ما قمت بشرحه في هذه الحصة بالتفصيل، موضوع الدرس، أو ملاحظاتك للأدمن..."
+              className="w-full bg-gray-800 text-sm text-gray-100 placeholder-gray-500 rounded-lg p-3 border border-gray-700 focus:outline-none focus:border-indigo-500 transition-colors"
+            />
+          </Card>
+        )}
 
         {!selectedGroup ? (
           <p className="text-gray-500 text-center py-12">Select a group section to take attendance.</p>
