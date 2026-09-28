@@ -89,9 +89,14 @@ export function QrScannerModal({ open, onClose, groupId, sessionDate }: QrScanne
       }, 2500);
 
     } catch (err: any) {
+      console.error('QR Attendance Error:', err);
       setScanState('error');
-      setLastStudent(err.message || 'حدث خطأ غير متوقع');
-      setTimeout(() => { setScanState('scanning'); processingRef.current = false; }, 2000);
+      let msg = err.message || 'حدث خطأ غير متوقع';
+      if (msg.includes('row-level security') || msg.includes('violates') || msg.includes('new row')) {
+        msg = 'خطأ في صلاحيات قاعدة البيانات (RLS) - يرجى تشغيل كود التصحيح في Supabase';
+      }
+      setLastStudent(msg);
+      setTimeout(() => { setScanState('scanning'); processingRef.current = false; }, 3000);
     }
   }, [groupId, sessionDate]);
 
