@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Users, ClipboardCheck, ChevronRight, Calendar, Clock, CheckCircle, XCircle, BookOpen, ArrowLeft } from 'lucide-react';
+import { Users, ClipboardCheck, ChevronRight, Calendar, Clock, CheckCircle, XCircle, BookOpen, ArrowLeft, FileText } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Card, CardHeader, StatCard } from '../../components/ui/Card';
 import { CardSkeleton, TableSkeleton } from '../../components/ui/Spinner';
@@ -26,6 +26,7 @@ export default function TeacherDashboard() {
   const [activeSession, setActiveSession] = useState<any>(null); // { scheduleId, date }
   const [attendanceMap, setAttendanceMap] = useState<Record<string, AttendanceStatus>>({});
   const [savingAttendance, setSavingAttendance] = useState(false);
+  const [lectureNotes, setLectureNotes] = useState('');
 
   // Fetch all groups assigned to this teacher
   const { data: groups = [], isLoading } = useQuery({
@@ -98,14 +99,20 @@ export default function TeacherDashboard() {
     students.forEach((s: any) => { initialMap[s.id] = 'present'; });
     setAttendanceMap(initialMap);
 
-    // Record the time the teacher opened the attendance sheet
+    // Record the time the teacher opened the attendance sheet and load existing notes
     try {
       const { data: existingSession } = await supabase
         .from('attendance_sessions')
-        .select('id, opened_at')
+        .select('id, opened_at, notes')
         .eq('group_id', selectedGroup.id)
         .eq('session_date', date)
         .maybeSingle();
+
+      if (existingSession?.notes) {
+        setLectureNotes(existingSession.notes);
+      } else {
+        setLectureNotes('');
+      }
 
       if (existingSession?.id) {
         // Only update opened_at if not already set (first time opening)
@@ -133,6 +140,7 @@ export default function TeacherDashboard() {
     setSavingAttendance(true);
     try {
       const savedAt = new Date().toISOString();
+      const currentNotes = lectureNotes.trim() || null;
 
       // Find or create session
       const { data: existingSession } = await supabase
@@ -152,14 +160,18 @@ export default function TeacherDashboard() {
             session_date: activeSession.date,
             opened_at: savedAt, // fallback if opened_at wasn't recorded
             saved_at: savedAt,
+            notes: currentNotes,
           })
           .select('id').single();
         if (sErr) throw sErr;
         sessionId = newSess.id;
       } else {
-        // Update saved_at timestamp
+        // Update saved_at timestamp and notes
         await supabase.from('attendance_sessions')
-          .update({ saved_at: savedAt })
+          .update({
+            saved_at: savedAt,
+            notes: currentNotes,
+          })
           .eq('id', sessionId);
       }
 
@@ -338,13 +350,29 @@ export default function TeacherDashboard() {
                             );
                           })}
                         </div>
+
+                        {/* Lecture Explanation Notes */}
+                        <div className="mb-4 bg-gray-900/90 p-3.5 rounded-xl border border-gray-700/60">
+                          <label className="block text-xs font-semibold text-gray-200 mb-1.5 flex items-center gap-1.5">
+                            <FileText className="h-4 w-4 text-indigo-400" />
+                            <span>ما تم شرحه في المحاضرة (تقرير المدرس للأدمن):</span>
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={lectureNotes}
+                            onChange={(e) => setLectureNotes(e.target.value)}
+                            placeholder="اكتب ما قمت بشرحه في هذه الحصة بالتفصيل، النقاط والموضوعات المغطاة..."
+                            className="w-full bg-gray-800 text-sm text-gray-100 placeholder-gray-500 rounded-lg p-3 border border-gray-700 focus:outline-none focus:border-indigo-500 transition-colors"
+                          />
+                        </div>
+
                         <Button
                           onClick={handleSaveAttendance}
                           loading={savingAttendance}
                           leftIcon={<ClipboardCheck className="h-4 w-4" />}
                           className="w-full sm:w-auto"
                         >
-                          حفظ كشف الغياب
+                          حفظ كشف الغياب والتقرير
                         </Button>
                       </div>
                     )}
