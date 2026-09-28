@@ -7,32 +7,7 @@ import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../store/authStore';
 import toast from 'react-hot-toast';
 
-// Haversine distance in meters
-function getDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
-  const R = 6371000;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLng = ((lng2 - lng1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos((lat1 * Math.PI) / 180) *
-    Math.cos((lat2 * Math.PI) / 180) *
-    Math.sin(dLng / 2) ** 2;
-  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-}
-
-function getCurrentPosition(): Promise<GeolocationPosition> {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error('جهازك لا يدعم تحديد الموقع'));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: true,
-      timeout: 10000,
-      maximumAge: 0,
-    });
-  });
-}
+import { getDistance, getRobustCurrentPosition } from '../../utils/geolocation';
 
 export function TeacherCheckInCard() {
   const { user } = useAuthStore();
@@ -71,7 +46,7 @@ export function TeacherCheckInCard() {
     if (!user?.id) return;
     setLocating(true);
     try {
-      const pos = await getCurrentPosition();
+      const pos = await getRobustCurrentPosition();
       const { latitude: lat, longitude: lng } = pos.coords;
 
       const centerLat = parseFloat(settings?.center_lat || '0');
@@ -124,7 +99,7 @@ export function TeacherCheckInCard() {
     if (!user?.id || !todayRecord?.id) return;
     setLocating(true);
     try {
-      const pos = await getCurrentPosition();
+      const pos = await getRobustCurrentPosition();
       const { latitude: lat, longitude: lng } = pos.coords;
 
       const centerLat = parseFloat(settings?.center_lat || '0');

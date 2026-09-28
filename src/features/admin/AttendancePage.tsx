@@ -10,6 +10,7 @@ import { TableSkeleton } from '../../components/ui/Spinner';
 import { QrScannerModal } from '../../components/attendance/QrScannerModal';
 import { supabase } from '../../lib/supabase';
 import { formatDate } from '../../utils';
+import { getRobustCurrentPosition, parseCoordinates } from '../../utils/geolocation';
 import toast from 'react-hot-toast';
 import type { Group, AttendanceStatus } from '../../types';
 
@@ -104,42 +105,66 @@ export default function AttendancePage() {
 
   const [savingLocation, setSavingLocation] = useState(false);
   const [radiusInput, setRadiusInput] = useState('300');
+  const [manualInput, setManualInput] = useState('');
 
   const handleSetCurrentCenterLocation = async () => {
-    if (!navigator.geolocation) {
-      toast.error('المتصفح لا يدعم تحديد الموقع');
+    setSavingLocation(true);
+    try {
+      const pos = await getRobustCurrentPosition();
+      const lat = pos.coords.latitude.toString();
+      const lng = pos.coords.longitude.toString();
+      const radius = radiusInput || '300';
+
+      await supabase.from('app_settings').upsert([
+        { key: 'center_lat', value: lat },
+        { key: 'center_lng', value: lng },
+        { key: 'center_radius_m', value: radius },
+      ]);
+
+      await refetchSettings();
+      queryClient.invalidateQueries({ queryKey: ['admin-app-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['app-settings'] });
+      toast.success(`✅ تم تعيين موقع المركز بنجاح (${lat.slice(0, 7)}, ${lng.slice(0, 7)}) بنطاق ${radius}م`);
+    } catch (err: any) {
+      toast.error(err.message || 'تعذر الحصول على الموقع');
+    } finally {
+      setSavingLocation(false);
+    }
+  };
+
+  const handleSaveManualCoords = async () => {
+    if (!manualInput.trim()) {
+      toast.error('أدخل الإحداثيات أو رابط خرائط جوجل أولاً');
       return;
     }
+    const coords = parseCoordinates(manualInput);
+    if (!coords) {
+      toast.error('صيغة غير صحيحة. اكتب إحداثيات مثل 30.0444, 31.2357 أو الصق رابط Google Maps');
+      return;
+    }
+
     setSavingLocation(true);
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        try {
-          const lat = pos.coords.latitude.toString();
-          const lng = pos.coords.longitude.toString();
-          const radius = radiusInput || '300';
+    try {
+      const lat = coords.lat.toString();
+      const lng = coords.lng.toString();
+      const radius = radiusInput || '300';
 
-          await supabase.from('app_settings').upsert([
-            { key: 'center_lat', value: lat },
-            { key: 'center_lng', value: lng },
-            { key: 'center_radius_m', value: radius },
-          ]);
+      await supabase.from('app_settings').upsert([
+        { key: 'center_lat', value: lat },
+        { key: 'center_lng', value: lng },
+        { key: 'center_radius_m', value: radius },
+      ]);
 
-          await refetchSettings();
-          queryClient.invalidateQueries({ queryKey: ['admin-app-settings'] });
-          queryClient.invalidateQueries({ queryKey: ['app-settings'] });
-          toast.success(`✅ تم تعيين موقع المركز بنجاح (${lat.slice(0, 7)}, ${lng.slice(0, 7)}) بنطاق ${radius}م`);
-        } catch (err: any) {
-          toast.error(err.message || 'فشل حفظ موقع المركز');
-        } finally {
-          setSavingLocation(false);
-        }
-      },
-      (err) => {
-        setSavingLocation(false);
-        toast.error('تعذر الحصول على الموقع: ' + err.message);
-      },
-      { enableHighAccuracy: true, timeout: 10000 }
-    );
+      await refetchSettings();
+      queryClient.invalidateQueries({ queryKey: ['admin-app-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['app-settings'] });
+      toast.success(`✅ تم حفظ موقع المركز (${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}) بنطاق ${radius}م`);
+      setManualInput('');
+    } catch (err: any) {
+      toast.error(err.message || 'فشل حفظ موقع المركز');
+    } finally {
+      setSavingLocation(false);
+    }
   };
 
   // Flatten sessions → records for rendering
@@ -343,7 +368,7 @@ export default function AttendancePage() {
         {activeTab === 'teacher_checkin' && (
           <div className="space-y-6">
             {/* Center GPS Settings Card */}
-            <Card className="bg-gradient-to-r from-gray-900 via-gray-900 to-indigo-950/30 border-indigo-500/20">
+            <Card className="bg-gradient-to-r from-gray-900 via-gray-900 to-indigo-950/30 border-indigo-500/20 space-y-4">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h3 className="font-bold text-gray-100 flex items-center gap-2">
@@ -356,7 +381,7 @@ export default function AttendancePage() {
                         موقع المركز الحالي: <span className="font-mono text-emerald-400">{parseFloat(appSettings.center_lat).toFixed(5)}, {parseFloat(appSettings.center_lng).toFixed(5)}</span> — النطاق المسموح: <span className="font-mono text-amber-400">{appSettings.center_radius_m || 300} متر</span>
                       </>
                     ) : (
-                      <span className="text-amber-400 font-medium">⚠️ لم يتم تحديد موقع المركز بعد! اضغط الزر بالأسفل لتحديده من موقعك الحالي.</span>
+                      <span className="text-amber-400 font-medium">⚠️ لم يتم تحديد موقع المركز بعد! حدد موقعه الحالي أو الصق إحداثياته بالأسفل.</span>
                     )}
                   </p>
                 </div>
@@ -372,15 +397,39 @@ export default function AttendancePage() {
                       className="w-full bg-gray-800 text-xs px-2.5 py-1.5 rounded-lg border border-gray-700 text-gray-100 focus:outline-none"
                     />
                   </div>
-                  <Button
-                    size="sm"
-                    loading={savingLocation}
-                    leftIcon={<MapPin className="h-4 w-4" />}
-                    onClick={handleSetCurrentCenterLocation}
-                  >
-                    تعيين موقع المركز الحالي
-                  </Button>
+                  <div className="pt-4">
+                    <Button
+                      size="sm"
+                      loading={savingLocation}
+                      leftIcon={<MapPin className="h-4 w-4" />}
+                      onClick={handleSetCurrentCenterLocation}
+                    >
+                      استخدام موقعي الحالي
+                    </Button>
+                  </div>
                 </div>
+              </div>
+
+              {/* Manual Coordinate / Google Maps link input */}
+              <div className="pt-3 border-t border-gray-800/80 flex flex-col sm:flex-row items-center gap-3">
+                <div className="flex-1 w-full">
+                  <input
+                    type="text"
+                    value={manualInput}
+                    onChange={(e) => setManualInput(e.target.value)}
+                    placeholder="أو الصق رابط Google Maps للمركز أو الإحداثيات (مثال: 30.0444, 31.2357)..."
+                    className="w-full bg-gray-800/80 text-xs px-3 py-2 rounded-lg border border-gray-700 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  loading={savingLocation}
+                  onClick={handleSaveManualCoords}
+                  className="w-full sm:w-auto text-xs"
+                >
+                  حفظ الإحداثيات يدويًا
+                </Button>
               </div>
             </Card>
 
