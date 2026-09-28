@@ -89,18 +89,50 @@ export default function TeacherDashboard() {
 
   const getTodayDate = () => new Date().toISOString().split('T')[0];
 
-  const handleOpenAttendance = (sch: any) => {
-    setActiveSession({ scheduleId: sch.id, date: getTodayDate() });
+  const handleOpenAttendance = async (sch: any) => {
+    const date = getTodayDate();
+    setActiveSession({ scheduleId: sch.id, date });
     // Pre-set all students as present
     const initialMap: Record<string, AttendanceStatus> = {};
     students.forEach((s: any) => { initialMap[s.id] = 'present'; });
     setAttendanceMap(initialMap);
+
+    // Record the time the teacher opened the attendance sheet
+    try {
+      const { data: existingSession } = await supabase
+        .from('attendance_sessions')
+        .select('id, opened_at')
+        .eq('group_id', selectedGroup.id)
+        .eq('session_date', date)
+        .maybeSingle();
+
+      if (existingSession?.id) {
+        // Only update opened_at if not already set (first time opening)
+        if (!existingSession.opened_at) {
+          await supabase.from('attendance_sessions')
+            .update({ opened_at: new Date().toISOString() })
+            .eq('id', existingSession.id);
+        }
+      } else {
+        // Create session and record opened_at
+        await supabase.from('attendance_sessions').insert({
+          group_id: selectedGroup.id,
+          teacher_id: user?.id,
+          session_date: date,
+          opened_at: new Date().toISOString(),
+        });
+      }
+    } catch (e) {
+      // Non-blocking - don't stop the teacher if logging fails
+    }
   };
 
   const handleSaveAttendance = async () => {
     if (!activeSession || !selectedGroup) return;
     setSavingAttendance(true);
     try {
+      const savedAt = new Date().toISOString();
+
       // Find or create session
       const { data: existingSession } = await supabase
         .from('attendance_sessions')
@@ -113,10 +145,21 @@ export default function TeacherDashboard() {
       if (!sessionId) {
         const { data: newSess, error: sErr } = await supabase
           .from('attendance_sessions')
-          .insert({ group_id: selectedGroup.id, teacher_id: user?.id, session_date: activeSession.date })
+          .insert({
+            group_id: selectedGroup.id,
+            teacher_id: user?.id,
+            session_date: activeSession.date,
+            opened_at: savedAt, // fallback if opened_at wasn't recorded
+            saved_at: savedAt,
+          })
           .select('id').single();
         if (sErr) throw sErr;
         sessionId = newSess.id;
+      } else {
+        // Update saved_at timestamp
+        await supabase.from('attendance_sessions')
+          .update({ saved_at: savedAt })
+          .eq('id', sessionId);
       }
 
       // Upsert attendance records
