@@ -8,6 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { Avatar } from '../../components/ui/Avatar';
 import { QrScannerModal } from '../../components/attendance/QrScannerModal';
+import { TeacherCheckInCard } from '../../components/teacher/TeacherCheckInCard';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../store/authStore';
 import { DAY_NAMES, formatTime } from '../../utils';
@@ -201,6 +202,9 @@ export default function TeacherDashboard() {
             <StatCard label="محاضرات اليوم" value={safeSchedules.filter(isSessionActive).length || '—'} icon={<Clock className="h-6 w-6" />} color="violet" />
             <StatCard label="كشف الحضور" value="QR" icon={<ClipboardCheck className="h-6 w-6" />} color="orange" />
           </div>
+
+          {/* Teacher Check-in Card (GPS Center Attendance) */}
+          <TeacherCheckInCard />
 
           <Card>
             <CardHeader title="مجموعاتي" icon={<Users className="h-5 w-5" />} />

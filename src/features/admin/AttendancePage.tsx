@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Calendar, ClipboardList, CheckCircle, XCircle, Clock, QrCode, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { Calendar, ClipboardList, CheckCircle, XCircle, Clock, QrCode, ShieldCheck, AlertTriangle, MapPin, ExternalLink, Settings, Navigation } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { Select } from '../../components/ui/Input';
@@ -13,7 +13,7 @@ import { formatDate } from '../../utils';
 import toast from 'react-hot-toast';
 import type { Group, AttendanceStatus } from '../../types';
 
-type AdminTab = 'records' | 'teacher_log';
+type AdminTab = 'records' | 'teacher_log' | 'teacher_checkin';
 
 function formatDateTime(iso: string | null) {
   if (!iso) return '—';
@@ -76,6 +76,71 @@ export default function AttendancePage() {
       return (data as any[]) || [];
     },
   });
+
+  // Center Settings query
+  const { data: appSettings, refetch: refetchSettings } = useQuery({
+    queryKey: ['admin-app-settings'],
+    queryFn: async () => {
+      const { data } = await supabase.from('app_settings').select('*');
+      const map: Record<string, string> = {};
+      (data || []).forEach((row: any) => { map[row.key] = row.value; });
+      return map;
+    },
+  });
+
+  // Teacher GPS Check-in log query
+  const { data: teacherAttendanceList = [], isLoading: checkInLoading } = useQuery({
+    queryKey: ['admin-teacher-attendance', selectedDate],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('teacher_attendance')
+        .select('*, profiles(full_name, phone)')
+        .eq('date', selectedDate)
+        .order('created_at', { ascending: false });
+      if (error) throw error;
+      return (data as any[]) || [];
+    },
+  });
+
+  const [savingLocation, setSavingLocation] = useState(false);
+  const [radiusInput, setRadiusInput] = useState('300');
+
+  const handleSetCurrentCenterLocation = async () => {
+    if (!navigator.geolocation) {
+      toast.error('المتصفح لا يدعم تحديد الموقع');
+      return;
+    }
+    setSavingLocation(true);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const lat = pos.coords.latitude.toString();
+          const lng = pos.coords.longitude.toString();
+          const radius = radiusInput || '300';
+
+          await supabase.from('app_settings').upsert([
+            { key: 'center_lat', value: lat },
+            { key: 'center_lng', value: lng },
+            { key: 'center_radius_m', value: radius },
+          ]);
+
+          await refetchSettings();
+          queryClient.invalidateQueries({ queryKey: ['admin-app-settings'] });
+          queryClient.invalidateQueries({ queryKey: ['app-settings'] });
+          toast.success(`✅ تم تعيين موقع المركز بنجاح (${lat.slice(0, 7)}, ${lng.slice(0, 7)}) بنطاق ${radius}م`);
+        } catch (err: any) {
+          toast.error(err.message || 'فشل حفظ موقع المركز');
+        } finally {
+          setSavingLocation(false);
+        }
+      },
+      (err) => {
+        setSavingLocation(false);
+        toast.error('تعذر الحصول على الموقع: ' + err.message);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
 
   // Flatten sessions → records for rendering
   const safeAttendance = sessions.flatMap((s: any) =>
@@ -161,7 +226,15 @@ export default function AttendancePage() {
               activeTab === 'teacher_log' ? 'border-red-600 text-red-400' : 'border-transparent text-gray-400 hover:text-gray-200'
             }`}
           >
-            <ShieldCheck className="h-4 w-4" /> مراقبة المدرسين
+            <ShieldCheck className="h-4 w-4" /> مراقبة المحاضرات
+          </button>
+          <button
+            onClick={() => setActiveTab('teacher_checkin')}
+            className={`flex items-center gap-2 pb-3 px-4 border-b-2 transition-all text-sm font-medium ${
+              activeTab === 'teacher_checkin' ? 'border-red-600 text-red-400' : 'border-transparent text-gray-400 hover:text-gray-200'
+            }`}
+          >
+            <MapPin className="h-4 w-4" /> حضور وانصراف المركز (GPS)
           </button>
         </div>
 
@@ -264,6 +337,135 @@ export default function AttendancePage() {
               </div>
             )}
           </Card>
+        )}
+
+        {/* Tab: Teacher GPS Center Attendance */}
+        {activeTab === 'teacher_checkin' && (
+          <div className="space-y-6">
+            {/* Center GPS Settings Card */}
+            <Card className="bg-gradient-to-r from-gray-900 via-gray-900 to-indigo-950/30 border-indigo-500/20">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-bold text-gray-100 flex items-center gap-2">
+                    <Navigation className="h-5 w-5 text-indigo-400" />
+                    إعدادات موقع المركز الجغرافي
+                  </h3>
+                  <p className="text-xs text-gray-400 mt-1">
+                    {appSettings?.center_lat && appSettings?.center_lat !== '0' ? (
+                      <>
+                        موقع المركز الحالي: <span className="font-mono text-emerald-400">{parseFloat(appSettings.center_lat).toFixed(5)}, {parseFloat(appSettings.center_lng).toFixed(5)}</span> — النطاق المسموح: <span className="font-mono text-amber-400">{appSettings.center_radius_m || 300} متر</span>
+                      </>
+                    ) : (
+                      <span className="text-amber-400 font-medium">⚠️ لم يتم تحديد موقع المركز بعد! اضغط الزر بالأسفل لتحديده من موقعك الحالي.</span>
+                    )}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="w-28">
+                    <label className="text-[10px] text-gray-400 block mb-1">النطاق (بالمتر)</label>
+                    <input
+                      type="number"
+                      value={radiusInput}
+                      onChange={(e) => setRadiusInput(e.target.value)}
+                      placeholder="300"
+                      className="w-full bg-gray-800 text-xs px-2.5 py-1.5 rounded-lg border border-gray-700 text-gray-100 focus:outline-none"
+                    />
+                  </div>
+                  <Button
+                    size="sm"
+                    loading={savingLocation}
+                    leftIcon={<MapPin className="h-4 w-4" />}
+                    onClick={handleSetCurrentCenterLocation}
+                  >
+                    تعيين موقع المركز الحالي
+                  </Button>
+                </div>
+              </div>
+            </Card>
+
+            {/* Attendance Table */}
+            <Card>
+              <CardHeader
+                title="سجل حضور وانصراف المدرسين بالمركز"
+                icon={<MapPin className="h-5 w-5 text-emerald-400" />}
+                subtitle={`سجلات الحضور ليوم ${selectedDate}`}
+              />
+
+              {checkInLoading ? (
+                <TableSkeleton rows={4} cols={5} />
+              ) : teacherAttendanceList.length === 0 ? (
+                <p className="text-gray-500 text-center py-8 text-sm">لا توجد سجلات حضور للمدرسين في هذا اليوم.</p>
+              ) : (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-gray-800 text-xs text-gray-400 uppercase">
+                        <th className="text-right py-2 px-3">المدرس</th>
+                        <th className="text-right py-2 px-3 text-emerald-400">⏱ وقت الحضور</th>
+                        <th className="text-right py-2 px-3">المسافة (حضور)</th>
+                        <th className="text-right py-2 px-3 text-red-400">👋 وقت الانصراف</th>
+                        <th className="text-right py-2 px-3">المسافة (انصراف)</th>
+                        <th className="text-right py-2 px-3">حالة التوثيق</th>
+                        <th className="text-right py-2 px-3">الخريطة</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-800">
+                      {teacherAttendanceList.map((item: any) => {
+                        return (
+                          <tr key={item.id} className="hover:bg-gray-800/40 transition-colors">
+                            <td className="py-3 px-3 font-medium text-gray-100">
+                              {item.profiles?.full_name || '—'}
+                              {item.profiles?.phone && (
+                                <span className="block text-xs text-gray-500 font-mono">{item.profiles.phone}</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-3 font-mono text-emerald-400">{formatDateTime(item.check_in_at)}</td>
+                            <td className="py-3 px-3 font-mono text-xs text-gray-300">
+                              {item.check_in_distance_m !== null && item.check_in_distance_m !== undefined ? (
+                                <span className={item.check_in_distance_m <= (parseInt(appSettings?.center_radius_m || '300')) ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
+                                  {item.check_in_distance_m}م
+                                </span>
+                              ) : '—'}
+                            </td>
+                            <td className="py-3 px-3 font-mono text-red-400">{formatDateTime(item.check_out_at)}</td>
+                            <td className="py-3 px-3 font-mono text-xs text-gray-300">
+                              {item.check_out_distance_m !== null && item.check_out_distance_m !== undefined ? (
+                                <span className={item.check_out_distance_m <= (parseInt(appSettings?.center_radius_m || '300')) ? 'text-emerald-400 font-bold' : 'text-amber-400 font-bold'}>
+                                  {item.check_out_distance_m}م
+                                </span>
+                              ) : '—'}
+                            </td>
+                            <td className="py-3 px-3">
+                              {item.is_verified ? (
+                                <Badge variant="success" size="sm">✅ داخل المركز</Badge>
+                              ) : (
+                                <Badge variant="warning" size="sm">⚠️ بعيد عن المركز</Badge>
+                              )}
+                            </td>
+                            <td className="py-3 px-3">
+                              {item.check_in_lat && item.check_in_lng ? (
+                                <a
+                                  href={`https://www.google.com/maps?q=${item.check_in_lat},${item.check_in_lng}`}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-xs text-indigo-400 hover:text-indigo-300 transition-colors"
+                                  title="فتح موقع التسجيل على خرائط جوجل"
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" />
+                                  <span>الخريطة</span>
+                                </a>
+                              ) : '—'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          </div>
         )}
       </div>
 
