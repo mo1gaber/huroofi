@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Users, ClipboardCheck, ChevronRight, Calendar, Clock, CheckCircle, XCircle, BookOpen, ArrowLeft, FileText } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
@@ -11,7 +11,7 @@ import { QrScannerModal } from '../../components/attendance/QrScannerModal';
 import { TeacherCheckInCard } from '../../components/teacher/TeacherCheckInCard';
 import { supabase } from '../../lib/supabase';
 import { useAuthStore } from '../../store/authStore';
-import { DAY_NAMES, formatTime } from '../../utils';
+import { DAY_NAMES, DAY_NAMES_AR, formatTime } from '../../utils';
 import toast from 'react-hot-toast';
 import type { AttendanceStatus } from '../../types';
 
@@ -71,7 +71,25 @@ export default function TeacherDashboard() {
       if (error) throw error;
       return (data || []) as any[];
     },
+    refetchInterval: 10000,
+    refetchOnWindowFocus: true,
   });
+
+  // Realtime subscription to sync schedules immediately when Admin updates them
+  useEffect(() => {
+    const channel = supabase
+      .channel('realtime:schedules:teacher-dash')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'schedules' }, () => {
+        queryClient.invalidateQueries({ queryKey: ['group-schedule'] });
+        queryClient.invalidateQueries({ queryKey: ['teacher-assigned-groups'] });
+        queryClient.invalidateQueries({ queryKey: ['teacher-schedule'] });
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [queryClient]);
 
   // Check if a schedule slot is currently active (within time window)
   const isSessionActive = (sch: any): boolean => {
@@ -300,7 +318,7 @@ export default function TeacherDashboard() {
                           <Calendar className={`h-4 w-4 ${active ? 'text-emerald-400' : 'text-gray-400'}`} />
                         </div>
                         <div>
-                          <p className="font-medium text-gray-100">{DAY_NAMES[sch.day_of_week]}</p>
+                          <p className="font-medium text-gray-100">{DAY_NAMES_AR[sch.day_of_week]} ({DAY_NAMES[sch.day_of_week]})</p>
                           <p className="text-xs text-gray-400 flex items-center gap-1 mt-0.5">
                             <Clock className="h-3 w-3" />
                             {formatTime(sch.start_time)} – {formatTime(sch.end_time)}
