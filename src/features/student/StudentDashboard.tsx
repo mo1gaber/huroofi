@@ -66,7 +66,7 @@ export default function StudentDashboard() {
     { icon: ClipboardList, label: t('student_dashboard.quick_links.assignments'), to: '/student/assignments', color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
     { icon: Brain, label: t('student_dashboard.quick_links.quizzes'), to: '/student/quizzes', color: 'text-purple-400', bg: 'bg-purple-500/10' },
     { icon: Award, label: t('student_dashboard.quick_links.grades'), to: '/student/grades', color: 'text-amber-400', bg: 'bg-amber-500/10' },
-    { icon: FileText, label: t('student_dashboard.quick_links.notes'), to: '/student/assignments', color: 'text-sky-400', bg: 'bg-sky-500/10' },
+    { icon: FileText, label: t('student_dashboard.quick_links.notes'), to: '/student/notes', color: 'text-sky-400', bg: 'bg-sky-500/10' },
     { icon: Bell, label: t('student_dashboard.quick_links.notifications'), to: '/student/notifications', color: 'text-rose-400', bg: 'bg-rose-500/10' },
   ];
 

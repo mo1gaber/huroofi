@@ -42,6 +42,7 @@ import StudentGradesPage from '../features/student/StudentGradesPage';
 import StudentAnnouncementsPage from '../features/student/StudentAnnouncementsPage';
 import StudentNotificationsPage from '../features/student/StudentNotificationsPage';
 import StudentProfilePage from '../features/student/StudentProfilePage';
+import StudentNotesPage from '../features/student/StudentNotesPage';
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage />, errorElement: <ErrorBoundary /> },
@@ -83,6 +84,7 @@ export const router = createBrowserRouter([
   { path: '/student', element: <ProtectedRoute allowedRoles={['student']}><StudentDashboard /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
   { path: '/student/schedule', element: <ProtectedRoute allowedRoles={['student']}><StudentSchedulePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
   { path: '/student/attendance', element: <ProtectedRoute allowedRoles={['student']}><StudentAttendancePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
+  { path: '/student/notes', element: <ProtectedRoute allowedRoles={['student']}><StudentNotesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
   { path: '/student/assignments', element: <ProtectedRoute allowedRoles={['student']}><StudentAssignmentsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
   { path: '/student/quizzes', element: <ProtectedRoute allowedRoles={['student']}><StudentQuizzesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
   { path: '/student/quiz/:quizId', element: <ProtectedRoute allowedRoles={['student']}><StudentQuizTakePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },

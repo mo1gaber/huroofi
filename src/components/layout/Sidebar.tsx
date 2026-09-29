@@ -57,6 +57,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     { icon: <BarChart3 className="h-5 w-5" />, label: t('nav.dashboard'), path: '/student' },
     { icon: <Calendar className="h-5 w-5" />, label: t('nav.schedule'), path: '/student/schedule' },
     { icon: <ClipboardList className="h-5 w-5" />, label: t('nav.assignments'), path: '/student/assignments' },
+    { icon: <FileText className="h-5 w-5" />, label: t('nav.notes'), path: '/student/notes' },
     { icon: <Brain className="h-5 w-5" />, label: t('nav.quizzes'), path: '/student/quizzes' },
     { icon: <BarChart3 className="h-5 w-5" />, label: 'Grades', path: '/student/grades' },
     { icon: <ClipboardList className="h-5 w-5" />, label: t('nav.attendance'), path: '/student/attendance' },
