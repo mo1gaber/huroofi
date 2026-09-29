@@ -53,11 +53,21 @@ export function TeacherCheckInCard() {
       const centerLng = parseFloat(settings?.center_lng || '0');
       const radius = parseInt(settings?.center_radius_m || '300');
 
-      const distance = (centerLat === 0 && centerLng === 0)
-        ? 0
-        : getDistance(lat, lng, centerLat, centerLng);
+      if (centerLat === 0 && centerLng === 0) {
+        toast.error('لم يتم تحديد موقع المركز في الإعدادات بعد. يرجى إبلاغ الإدارة بتعيين موقع المركز.');
+        return;
+      }
 
-      const isVerified = (centerLat === 0 && centerLng === 0) || distance <= radius;
+      const distance = getDistance(lat, lng, centerLat, centerLng);
+
+      // Strictly block registration if outside center radius
+      if (distance > radius) {
+        toast.error(
+          `❌ لا يمكن تسجيل الحضور! أنت خارج نطاق السنتر بـ (${distance} متر).\nيجب التواجد داخل المركز (النطاق المسموح: ${radius}م) لتسجيل الحضور.`,
+          { duration: 6000 }
+        );
+        return;
+      }
 
       const payload = {
         teacher_id: user.id,
@@ -66,7 +76,7 @@ export function TeacherCheckInCard() {
         check_in_lat: lat,
         check_in_lng: lng,
         check_in_distance_m: distance,
-        is_verified: isVerified,
+        is_verified: true,
       };
 
       if (todayRecord?.id) {
@@ -79,11 +89,7 @@ export function TeacherCheckInCard() {
       queryClient.invalidateQueries({ queryKey: ['teacher-attendance-log'] });
       refetch();
 
-      if (isVerified) {
-        toast.success(`✅ تم تسجيل الحضور! أنت على بُعد ${distance}م من المركز`);
-      } else {
-        toast.error(`⚠️ تم التسجيل لكن أنت بعيد عن المركز (${distance}م)`);
-      }
+      toast.success(`✅ تم تسجيل الحضور بنجاح! أنت داخل المركز (على بُعد ${distance}م)`);
     } catch (err: any) {
       if (err.code === 1) {
         toast.error('يجب السماح بالوصول للموقع لتسجيل الحضور');
@@ -104,21 +110,38 @@ export function TeacherCheckInCard() {
 
       const centerLat = parseFloat(settings?.center_lat || '0');
       const centerLng = parseFloat(settings?.center_lng || '0');
-      const distance = (centerLat === 0 && centerLng === 0)
-        ? 0
-        : getDistance(lat, lng, centerLat, centerLng);
+      const radius = parseInt(settings?.center_radius_m || '300');
 
-      await supabase.from('teacher_attendance').update({
-        check_out_at: new Date().toISOString(),
-        check_out_lat: lat,
-        check_out_lng: lng,
-        check_out_distance_m: distance,
-      }).eq('id', todayRecord.id);
+      if (centerLat !== 0 && centerLng !== 0) {
+        const distance = getDistance(lat, lng, centerLat, centerLng);
+        // Strictly block check out if outside center radius
+        if (distance > radius) {
+          toast.error(
+            `❌ لا يمكن تسجيل الانصراف! أنت خارج نطاق السنتر بـ (${distance} متر).\nيجب تسجيل الانصراف قبل مغادرة المركز.`,
+            { duration: 6000 }
+          );
+          return;
+        }
+
+        await supabase.from('teacher_attendance').update({
+          check_out_at: new Date().toISOString(),
+          check_out_lat: lat,
+          check_out_lng: lng,
+          check_out_distance_m: distance,
+        }).eq('id', todayRecord.id);
+      } else {
+        await supabase.from('teacher_attendance').update({
+          check_out_at: new Date().toISOString(),
+          check_out_lat: lat,
+          check_out_lng: lng,
+          check_out_distance_m: 0,
+        }).eq('id', todayRecord.id);
+      }
 
       queryClient.invalidateQueries({ queryKey: ['teacher-checkin-today'] });
       queryClient.invalidateQueries({ queryKey: ['teacher-attendance-log'] });
       refetch();
-      toast.success('👋 تم تسجيل الانصراف');
+      toast.success('👋 تم تسجيل الانصراف بنجاح!');
     } catch (err: any) {
       toast.error('فشل تحديد الموقع: ' + (err.message || 'خطأ غير معروف'));
     } finally {
