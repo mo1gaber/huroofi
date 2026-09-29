@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Plus, BookMarked, FileText, Download, Trash2, Upload, AlertCircle } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
@@ -23,7 +23,13 @@ export default function TeacherNotesPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [groupId, setGroupId] = useState('');
-  const [file, setFile] = useState<File | null>(null);
+
+  // استخدم ref لحفظ الملف بشكل دائم على الموبايل
+  // لأن الـ PWA بتعمل remount للـ state لما المستخدم يرجع من file picker
+  const fileRef = useRef<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState('');
+  const [fileSize, setFileSize] = useState('');
 
   const { data: groups = [] } = useQuery({
     queryKey: ['teacher-groups', user?.id],
@@ -55,20 +61,20 @@ export default function TeacherNotesPage() {
 
   const uploadMutation = useMutation({
     mutationFn: async () => {
-      if (!file) throw new Error('يرجى اختيار ملف PDF للرفع');
+      if (!fileRef.current) throw new Error('يرجى اختيار ملف PDF للرفع');
       if (!groupId) throw new Error('يرجى اختيار المجموعة المستهدفة');
       if (!title.trim()) throw new Error('يرجى كتابة عنوان المذكرة أو الملف');
 
       let fileUrl = '#';
-      if (user && file) {
+      if (user && fileRef.current) {
         // Sanitize file extension and unique name
-        const fileExt = file.name.split('.').pop() || 'pdf';
+        const fileExt = fileRef.current.name.split('.').pop() || 'pdf';
         const cleanName = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
         const filePath = `${user.id}/${cleanName}`;
 
         const { error: uploadError } = await supabase.storage
           .from('notes')
-          .upload(filePath, file, {
+          .upload(filePath, fileRef.current, {
             cacheControl: '3600',
             upsert: true,
           });
@@ -122,7 +128,10 @@ export default function TeacherNotesPage() {
     setTitle('');
     setDescription('');
     setGroupId('');
-    setFile(null);
+    fileRef.current = null;
+    setFileName('');
+    setFileSize('');
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
   return (
@@ -237,12 +246,28 @@ export default function TeacherNotesPage() {
               <input
                 type="file"
                 accept=".pdf,.doc,.docx,.ppt,.pptx,image/*"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
+                ref={fileInputRef}
+                onChange={(e) => {
+                  const selected = e.target.files?.[0] || null;
+                  // حفظ الملف في ref فوراً عشان يصمد على الموبايل لو الـ app اتعملت remount
+                  fileRef.current = selected;
+                  if (selected) {
+                    setFileName(selected.name);
+                    setFileSize((selected.size / 1024 / 1024).toFixed(2) + ' MB');
+                  } else {
+                    setFileName('');
+                    setFileSize('');
+                  }
+                }}
                 className="w-full text-xs text-gray-400 file:mr-3 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-gray-800 file:text-indigo-400 hover:file:bg-gray-700 cursor-pointer border border-gray-700 rounded-lg p-1"
               />
-              {file && (
+              {fileName ? (
                 <p className="text-xs text-emerald-400 mt-1.5 flex items-center gap-1 font-mono">
-                  <span>📄 تم اختيار: {file.name} ({(file.size / 1024 / 1024).toFixed(2)} MB)</span>
+                  <span>📄 تم اختيار: {fileName} ({fileSize})</span>
+                </p>
+              ) : (
+                <p className="text-xs text-gray-500 mt-1.5">
+                  لم يتم اختيار ملف بعد
                 </p>
               )}
             </div>
