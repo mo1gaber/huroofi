@@ -1,17 +1,20 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { 
   Users, Calendar, Clock, MapPin, ExternalLink, BookOpen, 
-  FileText, CheckCircle, AlertTriangle, Search, Filter, ShieldCheck, ChevronDown, ChevronUp
+  FileText, CheckCircle, AlertTriangle, Search, Filter, ShieldCheck, ChevronDown, ChevronUp, Sparkles
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Card, CardHeader, StatCard } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { Avatar } from '../../components/ui/Avatar';
 import { Select } from '../../components/ui/Input';
+import { Button } from '../../components/ui/Button';
 import { TableSkeleton } from '../../components/ui/Spinner';
 import { supabase } from '../../lib/supabase';
 import { formatDate } from '../../utils';
+import { getRobustCurrentPosition, parseCoordinates } from '../../utils/geolocation';
+import toast from 'react-hot-toast';
 
 function formatTimeOnly(iso: string | null) {
   if (!iso) return '—';
@@ -27,9 +30,86 @@ function diffMinutes(start: string | null, end: string | null): string {
 }
 
 export default function TeacherMonitoringPage() {
+  const queryClient = useQueryClient();
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>('');
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [expandedReports, setExpandedReports] = useState<Record<string, boolean>>({});
+
+  // Center GPS Settings state
+  const [savingLocation, setSavingLocation] = useState(false);
+  const [manualInput, setManualInput] = useState('');
+  const [radiusInput, setRadiusInput] = useState('300');
+
+  // Fetch app settings (Center GPS coords & radius)
+  const { data: appSettings = {}, refetch: refetchSettings } = useQuery({
+    queryKey: ['admin-app-settings'],
+    queryFn: async () => {
+      const { data } = await supabase.from('app_settings').select('*');
+      const map: Record<string, string> = {};
+      (data || []).forEach((row: any) => { map[row.key] = row.value; });
+      return map;
+    },
+  });
+
+  const handleSetCurrentCenterLocation = async () => {
+    setSavingLocation(true);
+    try {
+      const pos = await getRobustCurrentPosition();
+      const lat = pos.coords.latitude.toString();
+      const lng = pos.coords.longitude.toString();
+      const radius = radiusInput || '300';
+
+      await supabase.from('app_settings').upsert([
+        { key: 'center_lat', value: lat },
+        { key: 'center_lng', value: lng },
+        { key: 'center_radius_m', value: radius },
+      ]);
+
+      await refetchSettings();
+      queryClient.invalidateQueries({ queryKey: ['admin-app-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['app-settings'] });
+      toast.success(`✅ تم تعيين موقع المركز (${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)}) بنطاق ${radius}م`);
+    } catch (err: any) {
+      toast.error(err.message || 'فشل تحديد الموقع');
+    } finally {
+      setSavingLocation(false);
+    }
+  };
+
+  const handleSaveManualCoords = async () => {
+    if (!manualInput.trim()) {
+      toast.error('أدخل الإحداثيات أو رابط Google Maps أولاً');
+      return;
+    }
+    const coords = parseCoordinates(manualInput);
+    if (!coords) {
+      toast.error('تعذر استخراج الإحداثيات. مثال صحيح: 30.0444, 31.2357');
+      return;
+    }
+
+    setSavingLocation(true);
+    try {
+      const lat = coords.lat.toString();
+      const lng = coords.lng.toString();
+      const radius = radiusInput || '300';
+
+      await supabase.from('app_settings').upsert([
+        { key: 'center_lat', value: lat },
+        { key: 'center_lng', value: lng },
+        { key: 'center_radius_m', value: radius },
+      ]);
+
+      await refetchSettings();
+      queryClient.invalidateQueries({ queryKey: ['admin-app-settings'] });
+      queryClient.invalidateQueries({ queryKey: ['app-settings'] });
+      toast.success(`✅ تم تعيين موقع المركز (${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}) بنطاق ${radius}م`);
+      setManualInput('');
+    } catch (err: any) {
+      toast.error(err.message || 'فشل حفظ موقع المركز');
+    } finally {
+      setSavingLocation(false);
+    }
+  };
 
   // 1. Fetch all teachers for the filter
   const { data: teachers = [] } = useQuery({
@@ -163,6 +243,78 @@ export default function TeacherMonitoringPage() {
             </p>
           </div>
         </div>
+
+        {/* Center GPS Setup Card */}
+        <Card className={`p-4 border ${
+          appSettings.center_lat && appSettings.center_lat !== '0'
+            ? 'bg-gray-900 border-gray-800'
+            : 'bg-amber-950/20 border-amber-500/40 shadow-lg shadow-amber-950/20'
+        }`}>
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <MapPin className="h-5 w-5 text-indigo-400" />
+                <h3 className="font-bold text-gray-100 text-sm">إعداد وتعيين موقع السنتر (GPS)</h3>
+                {appSettings.center_lat && appSettings.center_lat !== '0' ? (
+                  <Badge variant="success" size="sm">موقع السنتر محدد ومفعّل</Badge>
+                ) : (
+                  <Badge variant="warning" size="sm">غير محدد بعد ⚠️</Badge>
+                )}
+              </div>
+              <p className="text-xs text-gray-400">
+                {appSettings.center_lat && appSettings.center_lat !== '0' ? (
+                  <>
+                    موقع السنتر الحالي: <span className="font-mono text-emerald-400 font-semibold">{parseFloat(appSettings.center_lat).toFixed(5)}, {parseFloat(appSettings.center_lng).toFixed(5)}</span> — النطاق المسموح للمدرسين: <span className="font-mono text-amber-400 font-semibold">{appSettings.center_radius_m || 300} متر</span>
+                  </>
+                ) : (
+                  <span className="text-amber-400 font-medium">
+                    ⚠️ لم يتم تحديد موقع السنتر بعد! لهذا تظهر للمدرسين رسالة "لم يتم تحديد الموقع من الإدارة". حدد موقعه الآن بالأسفل ليتمكنوا من تسجيل الحضور.
+                  </span>
+                )}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="w-24">
+                <input
+                  type="number"
+                  value={radiusInput}
+                  onChange={(e) => setRadiusInput(e.target.value)}
+                  placeholder="300"
+                  className="w-full bg-gray-800 text-xs px-2.5 py-1.5 rounded-lg border border-gray-700 text-gray-100 focus:outline-none font-mono"
+                  title="النطاق المسموح بالمتر"
+                />
+              </div>
+              <Button
+                size="sm"
+                loading={savingLocation}
+                leftIcon={<MapPin className="h-4 w-4" />}
+                onClick={handleSetCurrentCenterLocation}
+              >
+                استخدام موقعي الحالي
+              </Button>
+            </div>
+          </div>
+
+          <div className="mt-3 pt-3 border-t border-gray-800 flex flex-col sm:flex-row items-center gap-2.5">
+            <input
+              type="text"
+              value={manualInput}
+              onChange={(e) => setManualInput(e.target.value)}
+              placeholder="أو الصق إحداثيات السنتر من خرائط جوجل (مثال: 30.0444, 31.2357) أو رابط الموقع..."
+              className="flex-1 w-full bg-gray-800 text-xs px-3 py-2 rounded-lg border border-gray-700 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-indigo-500"
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              loading={savingLocation}
+              onClick={handleSaveManualCoords}
+              className="w-full sm:w-auto text-xs shrink-0"
+            >
+              حفظ الإحداثيات يدوياً
+            </Button>
+          </div>
+        </Card>
 
         {/* Stats Grid */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
