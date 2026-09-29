@@ -55,13 +55,15 @@ export default function AssignmentsPage() {
     mutationFn: async () => {
       let fileUrl = null;
       if (file && user) {
-        const fileExt = file.name.split('.').pop();
-        const filePath = `${user.id}/${Date.now()}.${fileExt}`;
-        const { error: uploadError } = await supabase.storage.from('assignments').upload(filePath, file);
-        if (!uploadError) {
-          const { data: urlData } = supabase.storage.from('assignments').getPublicUrl(filePath);
-          fileUrl = urlData.publicUrl;
+        const fileExt = file.name.split('.').pop() || 'pdf';
+        const cleanName = `${Date.now()}_${Math.random().toString(36).substring(2, 7)}.${fileExt}`;
+        const filePath = `${user.id}/${cleanName}`;
+        const { error: uploadError } = await supabase.storage.from('assignments').upload(filePath, file, { upsert: true });
+        if (uploadError) {
+          throw new Error(`خطأ في رفع الملف: ${uploadError.message}`);
         }
+        const { data: urlData } = supabase.storage.from('assignments').getPublicUrl(filePath);
+        fileUrl = urlData.publicUrl;
       }
 
       const { error } = await supabase.from('assignments').insert([
