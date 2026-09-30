@@ -47,7 +47,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   async function loadProfile(userId: string) {
-    setLoading(true);
+    // لا نضع loading = true إلا إذا لم يكن هناك مستخدم مسجل مسبقاً في الذاكرة
+    // حتى لا يتم إلغاء تحميل الشاشة الحالية ومسح المدخلات والملفات عند استعادة تركيز النافذة
+    if (!useAuthStore.getState().user) {
+      setLoading(true);
+    }
     try {
       const { data, error } = await supabase
         .from('profiles')

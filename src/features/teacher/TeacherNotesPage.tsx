@@ -17,12 +17,40 @@ import type { Note, Group } from '../../types';
 export default function TeacherNotesPage() {
   const queryClient = useQueryClient();
   const { user } = useAuthStore();
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpenState] = useState(() => {
+    return sessionStorage.getItem('notes_upload_open') === 'true';
+  });
   const [deletingNote, setDeletingNote] = useState<Note | null>(null);
 
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
-  const [groupId, setGroupId] = useState('');
+  const [title, setTitleState] = useState(() => {
+    return sessionStorage.getItem('notes_upload_title') || '';
+  });
+  const [description, setDescriptionState] = useState(() => {
+    return sessionStorage.getItem('notes_upload_desc') || '';
+  });
+  const [groupId, setGroupIdState] = useState(() => {
+    return sessionStorage.getItem('notes_upload_group') || '';
+  });
+
+  const setIsOpen = (val: boolean) => {
+    setIsOpenState(val);
+    sessionStorage.setItem('notes_upload_open', String(val));
+  };
+
+  const setTitle = (val: string) => {
+    setTitleState(val);
+    sessionStorage.setItem('notes_upload_title', val);
+  };
+
+  const setDescription = (val: string) => {
+    setDescriptionState(val);
+    sessionStorage.setItem('notes_upload_desc', val);
+  };
+
+  const setGroupId = (val: string) => {
+    setGroupIdState(val);
+    sessionStorage.setItem('notes_upload_group', val);
+  };
 
   // استخدم ref لحفظ الملف بشكل دائم على الموبايل
   // لأن الـ PWA بتعمل remount للـ state لما المستخدم يرجع من file picker
@@ -132,6 +160,10 @@ export default function TeacherNotesPage() {
     setFileName('');
     setFileSize('');
     if (fileInputRef.current) fileInputRef.current.value = '';
+    sessionStorage.removeItem('notes_upload_open');
+    sessionStorage.removeItem('notes_upload_title');
+    sessionStorage.removeItem('notes_upload_desc');
+    sessionStorage.removeItem('notes_upload_group');
   };
 
   return (
@@ -207,6 +239,7 @@ export default function TeacherNotesPage() {
         <Modal
           open={isOpen}
           onClose={closeModal}
+          closeOnOverlayClick={false}
           title="رفع مذكرة أو ملف PDF جديد"
           footer={
             <>

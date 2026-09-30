@@ -165,6 +165,7 @@ export default function AssignmentsPage() {
         <Modal
           open={isOpen}
           onClose={closeModal}
+          closeOnOverlayClick={false}
           title="Create New Assignment"
           footer={
             <>
