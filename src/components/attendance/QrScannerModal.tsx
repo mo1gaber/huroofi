@@ -11,11 +11,12 @@ interface QrScannerModalProps {
   onClose: () => void;
   groupId: string;
   sessionDate: string;
+  onScanSuccess?: (studentId: string, studentName: string) => void;
 }
 
 type ScanState = 'idle' | 'requesting' | 'scanning' | 'success' | 'error' | 'no_permission';
 
-export function QrScannerModal({ open, onClose, groupId, sessionDate }: QrScannerModalProps) {
+export function QrScannerModal({ open, onClose, groupId, sessionDate, onScanSuccess }: QrScannerModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const readerRef = useRef<BrowserMultiFormatReader | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -81,6 +82,7 @@ export function QrScannerModal({ open, onClose, groupId, sessionDate }: QrScanne
 
       setScanState('success');
       setLastStudent(profile.full_name);
+      onScanSuccess?.(studentId, profile.full_name);
       toast.success(`✅ تم تسجيل حضور: ${profile.full_name}`);
 
       setTimeout(() => {

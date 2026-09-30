@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { 
   Users, Calendar, Clock, MapPin, ExternalLink, BookOpen, 
-  FileText, CheckCircle, AlertTriangle, Search, Filter, ShieldCheck, ChevronDown, ChevronUp, Sparkles
+  FileText, CheckCircle, AlertTriangle, Search, Filter, ShieldCheck, ChevronDown, ChevronUp, Sparkles, Trash2
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Card, CardHeader, StatCard } from '../../components/ui/Card';
@@ -10,6 +10,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Avatar } from '../../components/ui/Avatar';
 import { Select } from '../../components/ui/Input';
 import { Button } from '../../components/ui/Button';
+import { ConfirmModal } from '../../components/ui/Modal';
 import { TableSkeleton } from '../../components/ui/Spinner';
 import { supabase } from '../../lib/supabase';
 import { formatDate } from '../../utils';
@@ -35,10 +36,28 @@ export default function TeacherMonitoringPage() {
   const [selectedDate, setSelectedDate] = useState<string>('');
   const [expandedReports, setExpandedReports] = useState<Record<string, boolean>>({});
 
-  // Center GPS Settings state
   const [savingLocation, setSavingLocation] = useState(false);
   const [manualInput, setManualInput] = useState('');
   const [radiusInput, setRadiusInput] = useState('300');
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const [isClearing, setIsClearing] = useState(false);
+
+  const handleClearAllTestData = async () => {
+    setIsClearing(true);
+    try {
+      await supabase.from('attendance_records').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      await supabase.from('attendance_sessions').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      await supabase.from('teacher_attendance').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+      queryClient.invalidateQueries({ queryKey: ['admin-lecture-monitoring'] });
+      queryClient.invalidateQueries({ queryKey: ['monitoring-checkins'] });
+      toast.success('✅ تم مسح جميع سجلات الحضور والانصراف السابقة بنجاح!');
+      setClearConfirmOpen(false);
+    } catch (err: any) {
+      toast.error(err.message || 'فشل مسح السجلات، يرجى تشغيل كود SQL في Supabase');
+    } finally {
+      setIsClearing(false);
+    }
+  };
 
   // Fetch app settings (Center GPS coords & radius)
   const { data: appSettings = {}, refetch: refetchSettings } = useQuery({
@@ -126,7 +145,7 @@ export default function TeacherMonitoringPage() {
   });
 
   // 2. Fetch center GPS check-ins
-  const { data: checkIns = [], isLoading: checkInsLoading } = useQuery({
+  const { data: checkIns = [], isLoading } = useQuery({
     queryKey: ['monitoring-checkins', selectedTeacherId, selectedDate],
     queryFn: async () => {
       let query = supabase
@@ -144,104 +163,34 @@ export default function TeacherMonitoringPage() {
     },
   });
 
-  // 3. Fetch lecture attendance sessions (with notes & timestamps)
-  const { data: sessions = [], isLoading: sessionsLoading } = useQuery({
-    queryKey: ['monitoring-sessions', selectedTeacherId, selectedDate],
-    queryFn: async () => {
-      let query = supabase
-        .from('attendance_sessions')
-        .select(`
-          id, session_date, opened_at, saved_at, notes, teacher_id,
-          groups(id, name, subjects(name)),
-          profiles(full_name, phone, avatar_url),
-          attendance_records(id, status)
-        `)
-        .order('session_date', { ascending: false })
-        .order('opened_at', { ascending: false });
-
-      if (selectedTeacherId) query = query.eq('teacher_id', selectedTeacherId);
-      if (selectedDate) query = query.eq('session_date', selectedDate);
-
-      const { data, error } = await query;
-      if (error) throw error;
-      return (data || []) as any[];
-    },
-  });
-
-  // Combine data by teacher + date
-  // A unique key is `${teacher_id}_${date}`
-  const combinedMap: Record<string, {
-    teacherId: string;
-    teacherName: string;
-    teacherPhone: string;
-    teacherAvatar?: string;
-    date: string;
-    checkIn?: any;
-    sessions: any[];
-  }> = {};
-
-  // Process GPS check-ins
-  checkIns.forEach((ci) => {
-    const key = `${ci.teacher_id}_${ci.date}`;
-    if (!combinedMap[key]) {
-      combinedMap[key] = {
-        teacherId: ci.teacher_id,
-        teacherName: ci.profiles?.full_name || 'مدرس',
-        teacherPhone: ci.profiles?.phone || '',
-        teacherAvatar: ci.profiles?.avatar_url,
-        date: ci.date,
-        checkIn: ci,
-        sessions: [],
-      };
-    } else {
-      combinedMap[key].checkIn = ci;
-    }
-  });
-
-  // Process lecture sessions
-  sessions.forEach((sess) => {
-    const key = `${sess.teacher_id}_${sess.session_date}`;
-    if (!combinedMap[key]) {
-      combinedMap[key] = {
-        teacherId: sess.teacher_id,
-        teacherName: sess.profiles?.full_name || 'مدرس',
-        teacherPhone: sess.profiles?.phone || '',
-        teacherAvatar: sess.profiles?.avatar_url,
-        date: sess.session_date,
-        sessions: [sess],
-      };
-    } else {
-      combinedMap[key].sessions.push(sess);
-    }
-  });
-
-  const reportItems = Object.values(combinedMap).sort((a, b) => b.date.localeCompare(a.date));
-
   // Quick Stats
-  const totalReportsCount = sessions.filter((s) => !!s.notes).length;
+  const todayStr = new Date().toISOString().split('T')[0];
   const verifiedGpsCount = checkIns.filter((c) => c.is_verified).length;
-  const totalLecturesCount = sessions.length;
-
-  const toggleExpand = (id: string) => {
-    setExpandedReports((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const isLoading = checkInsLoading || sessionsLoading;
-
+  const todayCheckInsCount = checkIns.filter((c) => c.date === todayStr).length;
+  const checkedOutCount = checkIns.filter((c: any) => !!c.check_out_at).length;
   return (
-    <AppShell title="متابعة وتقارير المدرسين">
+    <AppShell title="متابعة حضور المدرسين (GPS)">
       <div className="space-y-6 page-enter">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-2xl font-bold text-gray-100 flex items-center gap-2.5">
               <ShieldCheck className="h-6 w-6 text-indigo-400" />
-              <span>متابعة وتقارير المدرسين</span>
+              <span>متابعة حضور وانصراف المدرسين (GPS)</span>
             </h1>
             <p className="text-sm text-gray-400 mt-1">
-              سجل كامل بأيام حضور وانصراف المدرسين بالمركز، المحاضرات المنفذة، وما تم شرحه في كل حصة.
+              سجل كامل بأيام وساعات حضور وانصراف المدرسين بالمركز وتوثيق التواجد عبر الـ GPS.
             </p>
           </div>
+
+          <Button
+            variant="danger"
+            size="sm"
+            leftIcon={<Trash2 className="h-4 w-4" />}
+            onClick={() => setClearConfirmOpen(true)}
+          >
+            مسح جميع سجلات التجربة
+          </Button>
         </div>
 
         {/* Center GPS Setup Card */}
@@ -325,21 +274,21 @@ export default function TeacherMonitoringPage() {
             color="indigo"
           />
           <StatCard
+            label="حضور اليوم بالمركز"
+            value={todayCheckInsCount}
+            icon={<Clock className="h-6 w-6" />}
+            color="violet"
+          />
+          <StatCard
             label="حضور GPS موثّق"
             value={verifiedGpsCount}
             icon={<MapPin className="h-6 w-6" />}
             color="emerald"
           />
           <StatCard
-            label="المحاضرات المنفذة"
-            value={totalLecturesCount}
-            icon={<BookOpen className="h-6 w-6" />}
-            color="violet"
-          />
-          <StatCard
-            label="تقارير شرح المحاضرات"
-            value={totalReportsCount}
-            icon={<FileText className="h-6 w-6" />}
+            label="تم تسجيل انصرافهم"
+            value={checkedOutCount}
+            icon={<CheckCircle className="h-6 w-6" />}
             color="orange"
           />
         </div>
@@ -388,187 +337,121 @@ export default function TeacherMonitoringPage() {
           </div>
         </div>
 
-        {/* Main Content: Reports Feed */}
+        {/* Main Content: GPS Attendance Feed */}
         {isLoading ? (
           <TableSkeleton rows={5} cols={4} />
-        ) : reportItems.length === 0 ? (
+        ) : checkIns.length === 0 ? (
           <Card className="text-center py-16 text-gray-500">
-            <FileText className="h-12 w-12 mx-auto text-gray-600 mb-3" />
-            <p className="text-base font-semibold text-gray-300">لا توجد سجلات مطابقة للبحث</p>
-            <p className="text-xs text-gray-500 mt-1">تأكد من اختيار تاريخ أو مدرس لديه نشاط مسجل.</p>
+            <MapPin className="h-12 w-12 mx-auto text-gray-600 mb-3" />
+            <p className="text-base font-semibold text-gray-300">لا توجد تسجيلات حضور وانصراف مطابقة</p>
+            <p className="text-xs text-gray-500 mt-1">
+              يتم تسجيل الحضور تلقائياً عند قيام المدرس بتسجيل حضوره بالمركز عبر الـ GPS.
+            </p>
           </Card>
         ) : (
-          <div className="space-y-4">
-            {reportItems.map((item) => {
-              const checkIn = item.checkIn;
-              const sessionsList = item.sessions;
-              const hasLectures = sessionsList.length > 0;
+          <div className="space-y-3">
+            {checkIns.map((ci: any) => {
+              const teacher = ci.profiles;
+              const duration = diffMinutes(ci.check_in_at, ci.check_out_at);
 
               return (
-                <Card key={`${item.teacherId}_${item.date}`} className="border-gray-800 hover:border-gray-700/80 transition-all space-y-4">
-                  {/* Item Header */}
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-gray-800 gap-3">
+                <Card key={ci.id} className="border-gray-800 hover:border-gray-700/80 transition-all">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    {/* Teacher profile & date */}
                     <div className="flex items-center gap-3">
-                      <Avatar name={item.teacherName} src={item.teacherAvatar} size="md" />
+                      <Avatar name={teacher?.full_name || 'مدرس'} src={teacher?.avatar_url} size="md" />
                       <div>
                         <h3 className="font-bold text-gray-100 text-base flex items-center gap-2">
-                          <span>{item.teacherName}</span>
-                          {item.teacherPhone && (
+                          <span>{teacher?.full_name || 'مدرس'}</span>
+                          {teacher?.phone && (
                             <span className="text-xs text-gray-500 font-normal font-mono" dir="ltr">
-                              ({item.teacherPhone})
+                              ({teacher.phone})
                             </span>
                           )}
                         </h3>
-                        <p className="text-xs text-indigo-400 flex items-center gap-1.5 mt-0.5">
+                        <p className="text-xs text-indigo-400 flex items-center gap-1.5 mt-0.5 font-mono">
                           <Calendar className="h-3.5 w-3.5" />
-                          <span>{formatDate(item.date)} ({item.date})</span>
+                          <span>{formatDate(ci.date)} ({ci.date})</span>
                         </p>
                       </div>
                     </div>
 
-                    {/* GPS status badge */}
-                    <div>
-                      {checkIn ? (
-                        checkIn.is_verified ? (
-                          <Badge variant="success" size="sm">✅ داخل المركز ({checkIn.check_in_distance_m ?? 0}م)</Badge>
-                        ) : (
-                          <Badge variant="warning" size="sm">⚠️ بعيد عن المركز ({checkIn.check_in_distance_m ?? '—'}م)</Badge>
-                        )
+                    {/* Status Badge */}
+                    <div className="flex items-center gap-2 self-start sm:self-center">
+                      {ci.is_verified ? (
+                        <Badge variant="success" size="sm">
+                          ✅ داخل السنتر ({ci.check_in_distance_m !== null ? `${ci.check_in_distance_m}م` : 'مؤكد'})
+                        </Badge>
                       ) : (
-                        <Badge variant="default" size="sm">لم يسجل حضور بالمركز (GPS)</Badge>
+                        <Badge variant="warning" size="sm">
+                          ⚠️ خارج النطاق ({ci.check_in_distance_m ?? '—'}م)
+                        </Badge>
+                      )}
+                      {ci.check_out_at ? (
+                        <Badge variant="default" size="sm">انصرف ✔️</Badge>
+                      ) : (
+                        <Badge variant="purple" size="sm">متواجد بالسنتر الآن 🟢</Badge>
                       )}
                     </div>
                   </div>
 
-                  {/* GPS Attendance Info Section */}
-                  {checkIn && (
-                    <div className="bg-gray-900/60 p-3 rounded-xl border border-gray-800/80 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                      <div>
-                        <span className="text-gray-400 block mb-0.5">⏱ وقت الحضور بالمركز:</span>
-                        <span className="font-mono text-emerald-400 font-bold text-sm">
-                          {formatTimeOnly(checkIn.check_in_at)}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-gray-400 block mb-0.5">👋 وقت الانصراف:</span>
-                        <span className="font-mono text-red-400 font-bold text-sm">
-                          {formatTimeOnly(checkIn.check_out_at)}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-gray-400 block mb-0.5">📍 بُعد الحضور:</span>
-                        <span className="font-mono text-gray-300">
-                          {checkIn.check_in_distance_m !== null ? `${checkIn.check_in_distance_m} متر` : '—'}
-                        </span>
-                      </div>
-                      <div>
-                        <span className="text-gray-400 block mb-0.5">🗺️ الموقع على الخريطة:</span>
-                        {checkIn.check_in_lat && checkIn.check_in_lng ? (
-                          <a
-                            href={`https://www.google.com/maps?q=${checkIn.check_in_lat},${checkIn.check_in_lng}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-indigo-400 hover:text-indigo-300"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                            <span>عرض على Google Maps</span>
-                          </a>
-                        ) : '—'}
-                      </div>
+                  {/* Attendance & Departure Timings */}
+                  <div className="mt-4 pt-3 border-t border-gray-800 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-gray-900/60 p-3 rounded-xl border border-gray-800/80">
+                    <div>
+                      <span className="text-gray-400 block mb-0.5">⏱ وقت الحضور:</span>
+                      <span className="font-mono text-emerald-400 font-bold text-sm">
+                        {formatTimeOnly(ci.check_in_at)}
+                      </span>
                     </div>
-                  )}
 
-                  {/* Lectures and Explanation Notes Section */}
-                  <div>
-                    <h4 className="text-xs font-semibold text-gray-300 mb-2.5 flex items-center gap-1.5">
-                      <BookOpen className="h-4 w-4 text-indigo-400" />
-                      <span>المحاضرات المنفذة وتقارير الشرح ({sessionsList.length}):</span>
-                    </h4>
+                    <div>
+                      <span className="text-gray-400 block mb-0.5">👋 وقت الانصراف:</span>
+                      <span className="font-mono text-red-400 font-bold text-sm">
+                        {formatTimeOnly(ci.check_out_at)}
+                      </span>
+                    </div>
 
-                    {!hasLectures ? (
-                      <p className="text-xs text-gray-500 italic bg-gray-900/40 p-3 rounded-lg border border-gray-800">
-                        لم يقم المدرس بتسجيل أي محاضرة في هذا اليوم بعد.
-                      </p>
-                    ) : (
-                      <div className="space-y-3">
-                        {sessionsList.map((sess: any) => {
-                          const duration = diffMinutes(sess.opened_at, sess.saved_at);
-                          const isSuspicious = sess.saved_at && sess.opened_at &&
-                            new Date(sess.saved_at).getTime() - new Date(sess.opened_at).getTime() < 60000;
+                    <div>
+                      <span className="text-gray-400 block mb-0.5">⏳ إجمالي التواجد:</span>
+                      <span className="font-mono text-amber-400 font-semibold text-sm">
+                        {ci.check_out_at ? duration : 'لا يزال بالسنتر'}
+                      </span>
+                    </div>
 
-                          const records = sess.attendance_records || [];
-                          const presentCount = records.filter((r: any) => r.status === 'present').length;
-                          const absentCount = records.filter((r: any) => r.status === 'absent').length;
-
-                          return (
-                            <div
-                              key={sess.id}
-                              className="bg-gray-900 p-3.5 rounded-xl border border-gray-800 space-y-3"
-                            >
-                              {/* Lecture Header Line */}
-                              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                                <div className="flex items-center gap-2">
-                                  <Badge variant="purple" size="sm">
-                                    {sess.groups?.name || 'مجموعة'}
-                                  </Badge>
-                                  {sess.groups?.subjects?.name && (
-                                    <span className="text-gray-400">({sess.groups.subjects.name})</span>
-                                  )}
-                                  {isSuspicious && (
-                                    <span className="flex items-center gap-1 text-red-400 font-bold text-[11px] bg-red-500/10 px-2 py-0.5 rounded">
-                                      <AlertTriangle className="h-3.5 w-3.5" /> تسجيل سريع مشبوه
-                                    </span>
-                                  )}
-                                </div>
-
-                                <div className="flex items-center gap-3 text-gray-400 font-mono text-[11px]">
-                                  <span>⏱ فتح الكشف: <b className="text-emerald-400">{formatTimeOnly(sess.opened_at)}</b></span>
-                                  <span>💾 الحفظ: <b className="text-indigo-400">{formatTimeOnly(sess.saved_at)}</b></span>
-                                  <span>⏳ المدة: <b className="text-amber-400">{duration}</b></span>
-                                </div>
-                              </div>
-
-                              {/* Attendance tally */}
-                              <div className="flex items-center gap-4 text-xs text-gray-400 pt-1 border-t border-gray-800/60">
-                                <span>إجمالي الحضور: <b className="text-emerald-400">{presentCount}</b> طالب</span>
-                                <span>الغياب: <b className="text-red-400">{absentCount}</b> طالب</span>
-                              </div>
-
-                              {/* What was explained (Lecture Notes) */}
-                              <div className="bg-gray-950/90 rounded-lg p-3 border border-gray-800">
-                                <div className="flex items-center justify-between mb-1.5">
-                                  <span className="text-xs font-bold text-indigo-300 flex items-center gap-1.5">
-                                    <FileText className="h-3.5 w-3.5 text-indigo-400" />
-                                    <span>ما تم شرحه في المحاضرة:</span>
-                                  </span>
-                                  {!sess.notes && (
-                                    <span className="text-[11px] text-amber-400/90 font-medium">
-                                      ⚠️ لم يكتب تقرير بعد
-                                    </span>
-                                  )}
-                                </div>
-
-                                {sess.notes ? (
-                                  <p className="text-sm text-gray-200 whitespace-pre-wrap leading-relaxed font-sans bg-gray-900/50 p-2.5 rounded border border-gray-800/80">
-                                    {sess.notes}
-                                  </p>
-                                ) : (
-                                  <p className="text-xs text-gray-500 italic">
-                                    لم يقم المدرس بكتابة ملخص الشرح لهذه المحاضرة عند حفظ الكشف.
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
+                    <div>
+                      <span className="text-gray-400 block mb-0.5">🗺️ الموقع:</span>
+                      {ci.check_in_lat && ci.check_in_lng ? (
+                        <a
+                          href={`https://www.google.com/maps?q=${ci.check_in_lat},${ci.check_in_lng}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-indigo-400 hover:text-indigo-300 font-semibold"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" />
+                          <span>Google Maps</span>
+                        </a>
+                      ) : (
+                        <span className="text-gray-500">—</span>
+                      )}
+                    </div>
                   </div>
                 </Card>
               );
             })}
           </div>
         )}
+
+        {/* Confirmation Modal to Clear All Test Attendance Data */}
+        <ConfirmModal
+          open={clearConfirmOpen}
+          onClose={() => setClearConfirmOpen(false)}
+          onConfirm={handleClearAllTestData}
+          title="مسح جميع سجلات الحضور والانصراف (التجربة)"
+          message="هل أنت متأكد من مسح جميع سجلات حضور وغياب الطلاب والمدرسين السابقة؟ سيتم تصفير جميع بيانات التجربة للبدء من جديد."
+          confirmLabel="نعم، مسح جميع السجلات"
+          confirmVariant="danger"
+          loading={isClearing}
+        />
       </div>
     </AppShell>
   );

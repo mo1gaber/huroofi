@@ -247,11 +247,11 @@ export default function TeacherDashboard() {
           .eq('id', sessionId);
       }
 
-      // Upsert attendance records
+      // Upsert attendance records (حاضر فقط لمن تم مسحه بالـ QR، والباقي غائب)
       const rows = sessionStudents.map((s: any) => ({
         session_id: sessionId,
         student_id: s.id,
-        status: attendanceMap[s.id] || 'present',
+        status: attendanceMap[s.id] === 'present' ? 'present' : 'absent',
       }));
 
       if (rows.length > 0) {
@@ -424,18 +424,36 @@ export default function TeacherDashboard() {
                       {/* ── EXPANDED ATTENDANCE ROSTER & REPORT ── */}
                       {isOpen && (
                         <div className="mt-5 pt-5 border-t border-gray-700/60 space-y-4 animate-in fade-in duration-200">
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                            <p className="text-xs text-gray-300 font-medium">
-                              سجل حضور الطلاب في محاضرة اليوم واكتب تقرير ما تم شرحه:
-                            </p>
+                          {/* QR-Only Attendance Banner & Button */}
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-indigo-950/40 border border-indigo-500/30">
+                            <div>
+                              <p className="text-xs font-bold text-indigo-200 flex items-center gap-1.5">
+                                <Sparkles className="h-4 w-4 text-indigo-400" />
+                                <span>تسجيل الحضور: حصرياً عبر مسح QR كود الطلاب</span>
+                              </p>
+                              <p className="text-[11px] text-gray-400 mt-0.5">
+                                وجّه الكاميرا نحو باركود بطاقة الطالب، وسيتم تحويل حالته فوراً إلى حاضر ✅
+                              </p>
+                            </div>
                             <Button
                               size="sm"
-                              variant="secondary"
-                              leftIcon={<Sparkles className="h-3.5 w-3.5 text-indigo-400" />}
+                              variant="primary"
+                              leftIcon={<Sparkles className="h-4 w-4" />}
                               onClick={() => { setSelectedGroup(grp); setQrOpen(true); }}
+                              className="shrink-0 shadow-lg shadow-indigo-900/30"
                             >
-                              مسح QR كود للطلاب
+                              فتح كاميرا مسح الـ QR
                             </Button>
+                          </div>
+
+                          {/* Scanned stats summary */}
+                          <div className="flex items-center justify-between text-xs text-gray-400 px-1 font-mono">
+                            <span>
+                              الطلاب الحاضرين بالـ QR: <b className="text-emerald-400 font-bold">{Object.values(attendanceMap).filter(st => st === 'present').length}</b> من أصل <b>{sessionStudents.length}</b>
+                            </span>
+                            <span className="text-[11px] text-gray-500">
+                              (غير الممسوحين يُعتبرون غائبين تلقائياً)
+                            </span>
                           </div>
 
                           {sessionStudentsLoading ? (
@@ -445,41 +463,40 @@ export default function TeacherDashboard() {
                           ) : (
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                               {sessionStudents.map((std: any) => {
-                                const st = attendanceMap[std.id] || 'present';
+                                const isPresent = attendanceMap[std.id] === 'present';
                                 return (
                                   <div 
                                     key={std.id} 
-                                    className="flex items-center justify-between p-2.5 rounded-xl bg-gray-900/90 border border-gray-800"
+                                    className={`flex items-center justify-between p-2.5 rounded-xl border transition-all ${
+                                      isPresent 
+                                        ? 'bg-emerald-950/20 border-emerald-500/40 shadow-sm shadow-emerald-950/30' 
+                                        : 'bg-gray-900/80 border-gray-800'
+                                    }`}
                                   >
                                     <div className="flex items-center gap-2.5 min-w-0">
                                       <Avatar name={std.full_name} src={std.avatar_url} size="sm" />
                                       <div className="min-w-0">
                                         <p className="text-xs font-semibold text-gray-200 truncate">{std.full_name}</p>
-                                        <span className={`text-[10px] font-mono ${st === 'present' ? 'text-emerald-400' : 'text-red-400'}`}>
-                                          {st === 'present' ? 'حاضر' : 'غائب'}
+                                        <span className={`text-[10px] font-mono ${isPresent ? 'text-emerald-400 font-bold' : 'text-gray-500'}`}>
+                                          {isPresent ? 'حاضر (مسح QR) ✅' : 'غائب (في انتظار مسح QR) ⏳'}
                                         </span>
                                       </div>
                                     </div>
 
-                                    <div className="flex items-center gap-1 shrink-0">
-                                      <button
-                                        onClick={() => setAttendanceMap(prev => ({ ...prev, [std.id]: 'present' }))}
-                                        className={`p-1.5 rounded-lg transition-colors ${
-                                          st === 'present' ? 'bg-emerald-500/20 text-emerald-400' : 'text-gray-600 hover:text-gray-400'
-                                        }`}
-                                        title="حاضر"
-                                      >
-                                        <CheckCircle className="h-4 w-4" />
-                                      </button>
-                                      <button
-                                        onClick={() => setAttendanceMap(prev => ({ ...prev, [std.id]: 'absent' }))}
-                                        className={`p-1.5 rounded-lg transition-colors ${
-                                          st === 'absent' ? 'bg-red-500/20 text-red-400' : 'text-gray-600 hover:text-gray-400'
-                                        }`}
-                                        title="غائب"
-                                      >
-                                        <XCircle className="h-4 w-4" />
-                                      </button>
+                                    <div className="shrink-0">
+                                      {isPresent ? (
+                                        <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full font-medium border border-emerald-500/20">
+                                          <CheckCircle className="h-3 w-3" /> تم المسح
+                                        </span>
+                                      ) : (
+                                        <button
+                                          onClick={() => { setSelectedGroup(grp); setQrOpen(true); }}
+                                          className="text-[10px] text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 px-2 py-1 rounded transition-colors"
+                                          title="افتح الكاميرا لمسح باركود الطالب"
+                                        >
+                                          مسح QR
+                                        </button>
+                                      )}
                                     </div>
                                   </div>
                                 );
@@ -560,6 +577,9 @@ export default function TeacherDashboard() {
           onClose={() => setQrOpen(false)}
           groupId={selectedGroup?.id || ''}
           sessionDate={getTodayDate()}
+          onScanSuccess={(scannedStudentId) => {
+            setAttendanceMap((prev) => ({ ...prev, [scannedStudentId]: 'present' }));
+          }}
         />
       </AppShell>
     );
