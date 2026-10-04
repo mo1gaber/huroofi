@@ -2,7 +2,8 @@ import { useState, useEffect, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
   Users, ClipboardCheck, ChevronRight, Calendar, Clock, CheckCircle, 
-  XCircle, BookOpen, ArrowLeft, FileText, MapPin, Sparkles, CheckCircle2 
+  XCircle, BookOpen, ArrowLeft, FileText, MapPin, Sparkles, CheckCircle2,
+  Eye, EyeOff, Copy, Mail, Lock
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Card, CardHeader, StatCard } from '../../components/ui/Card';
@@ -32,6 +33,7 @@ export default function TeacherDashboard() {
   const [attendanceMap, setAttendanceMap] = useState<Record<string, AttendanceStatus>>({});
   const [savingAttendance, setSavingAttendance] = useState(false);
   const [lectureNotes, setLectureNotes] = useState('');
+  const [revealedPasswords, setRevealedPasswords] = useState<Record<string, boolean>>({});
 
   const getTodayDate = () => new Date().toISOString().split('T')[0];
   const now = new Date();
@@ -712,27 +714,111 @@ export default function TeacherDashboard() {
           )}
         </Card>
 
+
         {/* Enrolled Students List */}
         <Card>
-          <CardHeader title={`الطلاب المسجلين (${sessionStudents.length})`} icon={<Users className="h-5 w-5" />} />
+          <div className="flex items-center justify-between">
+            <CardHeader title={`الطلاب المسجلين (${sessionStudents.length})`} icon={<Users className="h-5 w-5" />} />
+            {sessionStudents.length > 0 && (
+              <button
+                onClick={() => {
+                  const anyRevealed = sessionStudents.some((s: any) => revealedPasswords[s.id]);
+                  if (anyRevealed) {
+                    setRevealedPasswords({});
+                  } else {
+                    const all: Record<string, boolean> = {};
+                    sessionStudents.forEach((s: any) => { all[s.id] = true; });
+                    setRevealedPasswords(all);
+                  }
+                }}
+                className="flex items-center gap-1.5 text-xs text-indigo-400 hover:text-indigo-300 transition-colors ml-3 shrink-0"
+              >
+                {sessionStudents.some((s: any) => revealedPasswords[s.id])
+                  ? <><EyeOff className="h-3.5 w-3.5" /> إخفاء كل الكلمات</>
+                  : <><Eye className="h-3.5 w-3.5" /> إظهار كل الكلمات</>
+                }
+              </button>
+            )}
+          </div>
           {sessionStudentsLoading ? (
             <TableSkeleton rows={4} cols={3} />
           ) : sessionStudents.length === 0 ? (
             <p className="text-gray-500 text-center py-6 text-sm">لا يوجد طلاب مسجلين في هذه المجموعة.</p>
           ) : (
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              {sessionStudents.map((student: any) => (
-                <div key={student.id} className="flex items-center gap-3 p-3 rounded-xl bg-gray-800/50 border border-gray-700/40">
-                  <Avatar name={student.full_name} src={student.avatar_url} size="md" />
-                  <div className="min-w-0">
-                    <p className="font-medium text-gray-100 truncate">{student.full_name}</p>
-                    <p className="text-xs text-gray-400 truncate font-mono">{student.email}</p>
+            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {sessionStudents.map((student: any) => {
+                const isRevealed = !!revealedPasswords[student.id];
+                return (
+                  <div key={student.id} className="p-3.5 rounded-xl bg-gray-800/50 border border-gray-700/40 space-y-2.5">
+                    {/* Name + Avatar */}
+                    <div className="flex items-center gap-3">
+                      <Avatar name={student.full_name} src={student.avatar_url} size="md" />
+                      <p className="font-semibold text-gray-100 truncate flex-1">{student.full_name}</p>
+                    </div>
+
+                    {/* Email */}
+                    <div className="flex items-center gap-2 bg-gray-900/60 rounded-lg px-2.5 py-1.5">
+                      <Mail className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+                      <span className="text-xs text-gray-300 font-mono flex-1 truncate" dir="ltr">
+                        {student.email || '—'}
+                      </span>
+                      {student.email && (
+                        <button
+                          onClick={() => {
+                            navigator.clipboard.writeText(student.email);
+                            toast.success('تم نسخ الإيميل ✅');
+                          }}
+                          className="text-gray-500 hover:text-indigo-400 transition-colors"
+                          title="نسخ الإيميل"
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+
+                    {/* Password */}
+                    <div className="flex items-center gap-2 bg-gray-900/60 rounded-lg px-2.5 py-1.5">
+                      <Lock className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+                      <span className="text-xs font-mono flex-1 truncate" dir="ltr">
+                        {student.plain_password
+                          ? (isRevealed
+                              ? <span className="text-amber-300">{student.plain_password}</span>
+                              : <span className="text-gray-600 tracking-widest">{'•'.repeat(Math.min(student.plain_password.length, 10))}</span>
+                            )
+                          : <span className="text-gray-600">غير محفوظة</span>
+                        }
+                      </span>
+                      {student.plain_password && (
+                        <>
+                          <button
+                            onClick={() => setRevealedPasswords(prev => ({ ...prev, [student.id]: !prev[student.id] }))}
+                            className="text-gray-500 hover:text-amber-400 transition-colors"
+                            title={isRevealed ? 'إخفاء' : 'إظهار'}
+                          >
+                            {isRevealed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                          </button>
+                          {isRevealed && (
+                            <button
+                              onClick={() => {
+                                navigator.clipboard.writeText(student.plain_password);
+                                toast.success('تم نسخ كلمة المرور ✅');
+                              }}
+                              className="text-gray-500 hover:text-amber-400 transition-colors"
+                              title="نسخ الكلمة"
+                            >
+                              <Copy className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </Card>
+
       </div>
 
       {/* QR Scanner */}
