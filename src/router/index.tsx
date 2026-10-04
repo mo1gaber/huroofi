@@ -25,6 +25,7 @@ import AnalyticsPage from '../features/admin/AnalyticsPage';
 import NotificationsPage from '../features/admin/NotificationsPage';
 import TeacherMonitoringPage from '../features/admin/TeacherMonitoringPage';
 import LectureMonitoringPage from '../features/admin/LectureMonitoringPage';
+import TeacherSalaryPage from '../features/admin/TeacherSalaryPage';
 
 // Teacher Pages
 import TeacherDashboard from '../features/teacher/TeacherDashboard';
@@ -68,6 +69,7 @@ export const router = createBrowserRouter([
   { path: '/admin/notifications', element: <ProtectedRoute allowedRoles={['admin']}><NotificationsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
   { path: '/admin/teacher-monitoring', element: <ProtectedRoute allowedRoles={['admin']}><TeacherMonitoringPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
   { path: '/admin/lecture-monitoring', element: <ProtectedRoute allowedRoles={['admin']}><LectureMonitoringPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
+  { path: '/admin/teacher-salary', element: <ProtectedRoute allowedRoles={['admin']}><TeacherSalaryPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
   { path: '/admin/profile', element: <ProtectedRoute allowedRoles={['admin']}><StudentProfilePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
 
   // Teacher Routes

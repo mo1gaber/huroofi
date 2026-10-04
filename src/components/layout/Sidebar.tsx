@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   Users, GraduationCap, BookOpen, Brain, ClipboardList, FileText,
-  DollarSign, BarChart3, Bell, Megaphone, Settings, ChevronRight, X, Calendar, ShieldCheck
+  DollarSign, BarChart3, Bell, Megaphone, Settings, ChevronRight, X, Calendar, ShieldCheck, Calculator
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { Avatar } from '../ui/Avatar';
@@ -39,6 +39,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
     { icon: <ClipboardList className="h-5 w-5" />, label: t('nav.attendance'), path: '/admin/attendance' },
     { icon: <ShieldCheck className="h-5 w-5" />, label: 'متابعة المدرسين (GPS)', path: '/admin/teacher-monitoring' },
     { icon: <BookOpen className="h-5 w-5 text-indigo-400" />, label: 'متابعة المحاضرات', path: '/admin/lecture-monitoring' },
+    { icon: <Calculator className="h-5 w-5 text-amber-400" />, label: 'رواتب المدرسين', path: '/admin/teacher-salary' },
     { icon: <DollarSign className="h-5 w-5" />, label: t('nav.financials'), path: '/admin/financials' },
     { icon: <Megaphone className="h-5 w-5" />, label: t('nav.announcements'), path: '/admin/announcements' },
     { icon: <Bell className="h-5 w-5" />, label: t('nav.notifications'), path: '/admin/notifications' },
