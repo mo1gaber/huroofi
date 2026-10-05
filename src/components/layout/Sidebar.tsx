@@ -48,7 +48,6 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const teacherNav: NavItem[] = [
     { icon: <BarChart3 className="h-5 w-5" />, label: t('nav.dashboard'), path: '/teacher' },
     { icon: <Calendar className="h-5 w-5" />, label: t('nav.schedule'), path: '/teacher/schedule' },
-    { icon: <ClipboardList className="h-5 w-5" />, label: t('nav.attendance'), path: '/teacher/attendance' },
     { icon: <FileText className="h-5 w-5" />, label: t('nav.notes'), path: '/teacher/notes' },
     { icon: <ClipboardList className="h-5 w-5" />, label: t('nav.assignments'), path: '/admin/assignments' },
     { icon: <Brain className="h-5 w-5" />, label: t('nav.quizzes'), path: '/admin/quizzes' },
