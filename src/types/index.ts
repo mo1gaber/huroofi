@@ -78,6 +78,7 @@ export interface Group {
   subject_id?: string | null;
   academic_year: string;
   is_active: boolean;
+  is_online?: boolean;
   created_by?: string | null;
   created_at: string;
   updated_at: string;

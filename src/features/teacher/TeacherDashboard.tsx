@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { 
   Users, ClipboardCheck, ChevronRight, Calendar, Clock, CheckCircle, 
   XCircle, BookOpen, ArrowLeft, FileText, MapPin, Sparkles, CheckCircle2,
-  Eye, EyeOff, Copy, Mail, Lock
+  Eye, EyeOff, Copy, Mail, Lock, Globe, Building2
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Card, CardHeader, StatCard } from '../../components/ui/Card';
@@ -39,6 +39,22 @@ export default function TeacherDashboard() {
   const now = new Date();
   const currentDay = now.getDay(); // 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
 
+  // Fetch teacher's today GPS check-in to verify presence at center
+  const { data: todayTeacherAttendance } = useQuery({
+    queryKey: ['teacher-checkin-today', user?.id, getTodayDate()],
+    queryFn: async () => {
+      if (!user?.id) return null;
+      const { data } = await supabase
+        .from('teacher_attendance')
+        .select('*')
+        .eq('teacher_id', user.id)
+        .eq('date', getTodayDate())
+        .maybeSingle();
+      return data;
+    },
+    enabled: !!user?.id,
+  });
+
   // 1. Fetch all groups assigned to this teacher
   const { data: groups = [], isLoading: groupsLoading } = useQuery({
     queryKey: ['teacher-assigned-groups', user?.id],
@@ -63,7 +79,7 @@ export default function TeacherDashboard() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('schedules')
-        .select('*, groups(id, name, classes(name), subjects(name))')
+        .select('*, groups(*, classes(name), subjects(name))')
         .in('group_id', myGroupIds)
         .order('start_time');
       if (error) throw error;
@@ -148,6 +164,16 @@ export default function TeacherDashboard() {
     // Toggle close if already open
     if (activeSession?.scheduleId === sch.id) {
       setActiveSession(null);
+      return;
+    }
+
+    // For in-center (offline) groups: ensure teacher is verified by GPS today
+    const isOnline = !!grp?.is_online;
+    if (!isOnline && !todayTeacherAttendance?.is_verified) {
+      toast.error(
+        '⚠️ هذه المجموعة حضورية بالسنتر! لا يمكنك فتح الكشف حتى تسجل حضورك بالسنتر عبر الـ GPS أولاً.',
+        { duration: 6000 }
+      );
       return;
     }
 
@@ -426,35 +452,78 @@ export default function TeacherDashboard() {
                       {/* ── EXPANDED ATTENDANCE ROSTER & REPORT ── */}
                       {isOpen && (
                         <div className="mt-5 pt-5 border-t border-gray-700/60 space-y-4 animate-in fade-in duration-200">
-                          {/* QR-Only Attendance Banner & Button */}
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-indigo-950/40 border border-indigo-500/30">
-                            <div>
-                              <p className="text-xs font-bold text-indigo-200 flex items-center gap-1.5">
-                                <Sparkles className="h-4 w-4 text-indigo-400" />
-                                <span>تسجيل الحضور: حصرياً عبر مسح QR كود الطلاب</span>
-                              </p>
-                              <p className="text-[11px] text-gray-400 mt-0.5">
-                                وجّه الكاميرا نحو باركود بطاقة الطالب، وسيتم تحويل حالته فوراً إلى حاضر ✅
-                              </p>
+                          {/* Online vs Offline Attendance Banner */}
+                          {grp.is_online ? (
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-cyan-950/40 border border-cyan-500/30">
+                              <div className="flex items-center gap-2.5">
+                                <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
+                                  <Globe className="h-5 w-5" />
+                                </div>
+                                <div>
+                                  <p className="text-xs font-bold text-cyan-200 flex items-center gap-1.5">
+                                    <span>محاضرة أونلاين (عن بعد) 🌐 — تسجيل يدوي بدون QR</span>
+                                  </p>
+                                  <p className="text-[11px] text-gray-400 mt-0.5">
+                                    سجّل حضور الطلاب مباشرةً بالضغط على حاضر أو غائب لكل طالب.
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const map: Record<string, AttendanceStatus> = {};
+                                    sessionStudents.forEach((s: any) => { map[s.id] = 'present'; });
+                                    setAttendanceMap(map);
+                                    toast.success('تم تحضير جميع الطلاب حاضر ✅');
+                                  }}
+                                  className="text-xs bg-emerald-600/20 text-emerald-300 hover:bg-emerald-600/30 border border-emerald-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors"
+                                >
+                                  تحضير الكل حاضر ✅
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    const map: Record<string, AttendanceStatus> = {};
+                                    sessionStudents.forEach((s: any) => { map[s.id] = 'absent'; });
+                                    setAttendanceMap(map);
+                                  }}
+                                  className="text-xs bg-red-600/20 text-red-300 hover:bg-red-600/30 border border-red-500/30 px-3 py-1.5 rounded-lg font-medium transition-colors"
+                                >
+                                  تحديد الكل غائب ❌
+                                </button>
+                              </div>
                             </div>
-                            <Button
-                              size="sm"
-                              variant="primary"
-                              leftIcon={<Sparkles className="h-4 w-4" />}
-                              onClick={() => { setSelectedGroup(grp); setQrOpen(true); }}
-                              className="shrink-0 shadow-lg shadow-indigo-900/30"
-                            >
-                              فتح كاميرا مسح الـ QR
-                            </Button>
-                          </div>
+                          ) : (
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-indigo-950/40 border border-indigo-500/30">
+                              <div>
+                                <p className="text-xs font-bold text-indigo-200 flex items-center gap-1.5">
+                                  <Sparkles className="h-4 w-4 text-indigo-400" />
+                                  <span>تسجيل الحضور: حصرياً عبر مسح QR كود الطلاب (سنتر)</span>
+                                </p>
+                                <p className="text-[11px] text-gray-400 mt-0.5">
+                                  وجّه الكاميرا نحو باركود بطاقة الطالب، وسيتم تحويل حالته فوراً إلى حاضر ✅
+                                </p>
+                              </div>
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                leftIcon={<Sparkles className="h-4 w-4" />}
+                                onClick={() => { setSelectedGroup(grp); setQrOpen(true); }}
+                                className="shrink-0 shadow-lg shadow-indigo-900/30"
+                              >
+                                فتح كاميرا مسح الـ QR
+                              </Button>
+                            </div>
+                          )}
 
-                          {/* Scanned stats summary */}
+                          {/* Scanned / Attended stats summary */}
                           <div className="flex items-center justify-between text-xs text-gray-400 px-1 font-mono">
                             <span>
-                              الطلاب الحاضرين بالـ QR: <b className="text-emerald-400 font-bold">{Object.values(attendanceMap).filter(st => st === 'present').length}</b> من أصل <b>{sessionStudents.length}</b>
+                              الطلاب الحاضرين: <b className="text-emerald-400 font-bold">{Object.values(attendanceMap).filter(st => st === 'present').length}</b> من أصل <b>{sessionStudents.length}</b>
                             </span>
                             <span className="text-[11px] text-gray-500">
-                              (غير الممسوحين يُعتبرون غائبين تلقائياً)
+                              {grp.is_online ? '(المحددون باللون الأخضر = حاضر)' : '(غير الممسوحين يُعتبرون غائبين تلقائياً)'}
                             </span>
                           </div>
 
@@ -480,26 +549,55 @@ export default function TeacherDashboard() {
                                       <div className="min-w-0">
                                         <p className="text-xs font-semibold text-gray-200 truncate">{std.full_name}</p>
                                         <span className={`text-[10px] font-mono ${isPresent ? 'text-emerald-400 font-bold' : 'text-gray-500'}`}>
-                                          {isPresent ? 'حاضر (مسح QR) ✅' : 'غائب (في انتظار مسح QR) ⏳'}
+                                          {isPresent 
+                                            ? (grp.is_online ? 'حاضر (أونلاين) ✅' : 'حاضر (مسح QR) ✅')
+                                            : (grp.is_online ? 'غائب ❌' : 'غائب (في انتظار مسح QR) ⏳')}
                                         </span>
                                       </div>
                                     </div>
 
-                                    <div className="shrink-0">
-                                      {isPresent ? (
-                                        <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full font-medium border border-emerald-500/20">
-                                          <CheckCircle className="h-3 w-3" /> تم المسح
-                                        </span>
-                                      ) : (
+                                    {grp.is_online ? (
+                                      <div className="flex items-center gap-1.5 shrink-0">
                                         <button
-                                          onClick={() => { setSelectedGroup(grp); setQrOpen(true); }}
-                                          className="text-[10px] text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 px-2 py-1 rounded transition-colors"
-                                          title="افتح الكاميرا لمسح باركود الطالب"
+                                          type="button"
+                                          onClick={() => setAttendanceMap(prev => ({ ...prev, [std.id]: 'present' }))}
+                                          className={`px-2 py-1 text-[11px] rounded-lg font-semibold transition-all ${
+                                            isPresent 
+                                              ? 'bg-emerald-500 text-white shadow-sm shadow-emerald-950' 
+                                              : 'bg-gray-800 text-gray-400 hover:text-gray-200'
+                                          }`}
                                         >
-                                          مسح QR
+                                          حاضر
                                         </button>
-                                      )}
-                                    </div>
+                                        <button
+                                          type="button"
+                                          onClick={() => setAttendanceMap(prev => ({ ...prev, [std.id]: 'absent' }))}
+                                          className={`px-2 py-1 text-[11px] rounded-lg font-semibold transition-all ${
+                                            !isPresent 
+                                              ? 'bg-red-500 text-white shadow-sm shadow-red-950' 
+                                              : 'bg-gray-800 text-gray-400 hover:text-gray-200'
+                                          }`}
+                                        >
+                                          غائب
+                                        </button>
+                                      </div>
+                                    ) : (
+                                      <div className="shrink-0">
+                                        {isPresent ? (
+                                          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full font-medium border border-emerald-500/20">
+                                            <CheckCircle className="h-3 w-3" /> تم المسح
+                                          </span>
+                                        ) : (
+                                          <button
+                                            onClick={() => { setSelectedGroup(grp); setQrOpen(true); }}
+                                            className="text-[10px] text-indigo-400 hover:text-indigo-300 hover:bg-indigo-500/10 px-2 py-1 rounded transition-colors"
+                                            title="افتح الكاميرا لمسح باركود الطالب"
+                                          >
+                                            مسح QR
+                                          </button>
+                                        )}
+                                      </div>
+                                    )}
                                   </div>
                                 );
                               })}

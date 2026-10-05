@@ -140,6 +140,8 @@ export default function TeacherSalaryPage() {
   const [addLectureTeacher, setAddLectureTeacher] = useState<any | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<any | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteSessionTarget, setDeleteSessionTarget] = useState<any | null>(null);
+  const [isDeletingSession, setIsDeletingSession] = useState(false);
 
   // Month range
   const [yearStr, monthStr] = selectedMonth.split('-');
@@ -180,13 +182,13 @@ export default function TeacherSalaryPage() {
     },
   });
 
-  // QR-based lectures from attendance_sessions
+  // QR & Online lectures from attendance_sessions
   const { data: qrLectures = [], isLoading: qrLoading } = useQuery({
     queryKey: ['teacher-qr-lectures', selectedMonth],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('attendance_sessions')
-        .select('id, teacher_id, session_date, notes, groups(name, subjects(name))')
+        .select('id, teacher_id, session_date, notes, groups(name, is_online, subjects(name))')
         .gte('session_date', monthStart)
         .lte('session_date', monthEnd)
         .order('session_date', { ascending: false });
@@ -229,6 +231,24 @@ export default function TeacherSalaryPage() {
       toast.error(err.message || 'فشل الحذف');
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  const handleDeleteSession = async () => {
+    if (!deleteSessionTarget) return;
+    setIsDeletingSession(true);
+    try {
+      await supabase.from('attendance_records').delete().eq('session_id', deleteSessionTarget.id);
+      const { error } = await supabase.from('attendance_sessions').delete().eq('id', deleteSessionTarget.id);
+      if (error) throw error;
+      toast.success('✅ تم حذف المحاضرة واستبعادها من الراتب');
+      queryClient.invalidateQueries({ queryKey: ['teacher-qr-lectures'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-lecture-monitoring'] });
+      setDeleteSessionTarget(null);
+    } catch (err: any) {
+      toast.error(err.message || 'فشل حذف المحاضرة');
+    } finally {
+      setIsDeletingSession(false);
     }
   };
 
@@ -421,15 +441,33 @@ export default function TeacherSalaryPage() {
                           </h4>
                           <div className="space-y-1.5">
                             {qr.map((lec: any) => (
-                              <div key={lec.id} className="flex items-center justify-between bg-gray-900/60 rounded-lg px-3 py-2 border border-gray-800 text-xs">
-                                <div className="flex items-center gap-2">
+                              <div key={lec.id} className="flex items-center justify-between bg-gray-900/60 rounded-lg px-3 py-2 border border-gray-800 text-xs group">
+                                <div className="flex items-center gap-2 flex-wrap">
                                   <span className="font-mono text-indigo-400">{lec.session_date}</span>
-                                  <span className="text-gray-300">{lec.groups?.name || '—'}</span>
+                                  <span className="text-gray-300 font-medium">{lec.groups?.name || '—'}</span>
+                                  {lec.groups?.is_online ? (
+                                    <span className="text-[10px] text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 px-1.5 py-0.5 rounded font-medium">
+                                      أونلاين 🌐
+                                    </span>
+                                  ) : (
+                                    <span className="text-[10px] text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-1.5 py-0.5 rounded font-medium">
+                                      سنتر 🏫
+                                    </span>
+                                  )}
                                   {lec.groups?.subjects?.name && (
                                     <Badge variant="default" size="sm">{lec.groups.subjects.name}</Badge>
                                   )}
                                 </div>
-                                <span className="font-mono text-indigo-300 font-bold">{PRICE_PER_LECTURE} ج</span>
+                                <div className="flex items-center gap-2 shrink-0">
+                                  <span className="font-mono text-indigo-300 font-bold">{PRICE_PER_LECTURE} ج</span>
+                                  <button
+                                    onClick={() => setDeleteSessionTarget(lec)}
+                                    className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 transition-all p-1"
+                                    title="حذف هذه المحاضرة واستبعادها من الراتب"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -456,7 +494,7 @@ export default function TeacherSalaryPage() {
                                   <span className="font-mono text-emerald-300 font-bold">{(lec.price_per_lecture || PRICE_PER_LECTURE)} ج</span>
                                   <button
                                     onClick={() => setDeleteTarget(lec)}
-                                    className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 transition-all"
+                                    className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 transition-all p-1"
                                     title="حذف المحاضرة"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
@@ -493,15 +531,28 @@ export default function TeacherSalaryPage() {
           />
         )}
 
+        {/* Confirm Delete Manual Lecture */}
         <ConfirmModal
           open={!!deleteTarget}
           onClose={() => setDeleteTarget(null)}
           onConfirm={handleDeleteManual}
-          title="حذف المحاضرة"
+          title="حذف المحاضرة اليدوية"
           message={`هل تريد حذف محاضرة "${deleteTarget?.lecture_name}" بتاريخ ${deleteTarget?.lecture_date}؟`}
           confirmLabel="نعم، احذف المحاضرة"
           confirmVariant="danger"
           loading={isDeleting}
+        />
+
+        {/* Confirm Delete Session Lecture */}
+        <ConfirmModal
+          open={!!deleteSessionTarget}
+          onClose={() => setDeleteSessionTarget(null)}
+          onConfirm={handleDeleteSession}
+          title="حذف محاضرة السنتر / الأونلاين"
+          message={`هل تريد حذف هذه المحاضرة المنعقدة بتاريخ ${deleteSessionTarget?.session_date} واستبعادها نهائياً من حساب الراتب؟`}
+          confirmLabel="نعم، احذف المحاضرة"
+          confirmVariant="danger"
+          loading={isDeletingSession}
         />
       </div>
     </AppShell>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Users, Trash2, Eye } from 'lucide-react';
+import { Plus, Users, Trash2, Eye, Edit2, Globe, Building2 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { Input, Select } from '../../components/ui/Input';
@@ -16,14 +16,24 @@ import type { Group, Class, Subject, Profile } from '../../types';
 export default function GroupsPage() {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
+  const [editingGroup, setEditingGroup] = useState<Group | null>(null);
   const [deletingGroup, setDeletingGroup] = useState<Group | null>(null);
   const [selectedDetailGroup, setSelectedDetailGroup] = useState<Group | null>(null);
 
+  // Create form state
   const [name, setName] = useState('');
   const [classId, setClassId] = useState('');
   const [subjectId, setSubjectId] = useState('');
   const [teacherId, setTeacherId] = useState('');
   const [academicYear, setAcademicYear] = useState('2025');
+  const [isOnline, setIsOnline] = useState(false);
+
+  // Edit form state
+  const [editName, setEditName] = useState('');
+  const [editClassId, setEditClassId] = useState('');
+  const [editSubjectId, setEditSubjectId] = useState('');
+  const [editAcademicYear, setEditAcademicYear] = useState('2025');
+  const [editIsOnline, setEditIsOnline] = useState(false);
 
   const { data: groups = [], isLoading } = useQuery({
     queryKey: ['admin-groups'],
@@ -72,7 +82,13 @@ export default function GroupsPage() {
   const createMutation = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.from('groups').insert([
-        { name, class_id: classId || null, subject_id: subjectId || null, academic_year: academicYear },
+        { 
+          name: name.trim(), 
+          class_id: classId || null, 
+          subject_id: subjectId || null, 
+          academic_year: academicYear,
+          is_online: isOnline,
+        },
       ]).select().single();
       if (error) throw error;
 
@@ -84,11 +100,33 @@ export default function GroupsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-groups'] });
-      toast.success('Group created successfully');
+      toast.success('تم إنشاء المجموعة بنجاح ✅');
       closeModal();
     },
     onError: (err: any) => {
-      toast.error(err.message || 'Failed to create group');
+      toast.error(err.message || 'فشل إنشاء المجموعة');
+    },
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: async () => {
+      if (!editingGroup) return;
+      const { error } = await supabase.from('groups').update({
+        name: editName.trim(),
+        class_id: editClassId || null,
+        subject_id: editSubjectId || null,
+        academic_year: editAcademicYear,
+        is_online: editIsOnline,
+      }).eq('id', editingGroup.id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-groups'] });
+      toast.success('تم تعديل المجموعة بنجاح ✅');
+      setEditingGroup(null);
+    },
+    onError: (err: any) => {
+      toast.error(err.message || 'فشل تعديل المجموعة');
     },
   });
 
@@ -99,13 +137,22 @@ export default function GroupsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-groups'] });
-      toast.success('Group deleted');
+      toast.success('تم حذف المجموعة');
       setDeletingGroup(null);
     },
     onError: (err: any) => {
-      toast.error(err.message || 'Failed to delete group');
+      toast.error(err.message || 'فشل حذف المجموعة');
     },
   });
+
+  const openEditModal = (group: any) => {
+    setEditingGroup(group);
+    setEditName(group.name || '');
+    setEditClassId(group.class_id || '');
+    setEditSubjectId(group.subject_id || '');
+    setEditAcademicYear(group.academic_year || '2025');
+    setEditIsOnline(!!group.is_online);
+  };
 
   const closeModal = () => {
     setIsOpen(false);
@@ -113,18 +160,24 @@ export default function GroupsPage() {
     setClassId('');
     setSubjectId('');
     setTeacherId('');
+    setIsOnline(false);
   };
 
   return (
-    <AppShell title="Groups Management">
+    <AppShell title="إدارة المجموعات والصفوف">
       <div className="space-y-6 page-enter">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold text-gray-100">Study Groups & Sections</h1>
-            <p className="text-sm text-gray-500">Organize students into class sections and assign subjects.</p>
+            <h1 className="text-2xl font-bold text-gray-100 flex items-center gap-2">
+              <Users className="h-6 w-6 text-indigo-400" />
+              <span>المجموعات الدراسية (سنتر وأونلاين)</span>
+            </h1>
+            <p className="text-sm text-gray-400 mt-1">
+              تنظيم المجموعات وتحديد نوع الحضور: سنتر (يتطلب QR و GPS) أو أونلاين (تحضير يدوي بدون QR).
+            </p>
           </div>
           <Button leftIcon={<Plus className="h-4 w-4" />} onClick={() => setIsOpen(true)}>
-            Create Group
+            إنشاء مجموعة جديدة
           </Button>
         </div>
 
@@ -133,37 +186,63 @@ export default function GroupsPage() {
             {[...Array(3)].map((_, i) => <CardSkeleton key={i} />)}
           </div>
         ) : safeGroups.length === 0 ? (
-          <p className="text-gray-500 text-center py-12">No groups created yet.</p>
+          <p className="text-gray-500 text-center py-12">لا توجد مجموعات بعد.</p>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {safeGroups.map((group) => (
               <Card
                 key={group.id}
                 hover
-                className="cursor-pointer flex flex-col justify-between"
+                className="cursor-pointer flex flex-col justify-between border-gray-800 hover:border-indigo-500/40 transition-all"
                 onClick={() => setSelectedDetailGroup(group)}
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <Badge variant="purple" size="sm">{group.classes?.name || 'Class'}</Badge>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Badge variant="purple" size="sm">{group.classes?.name || 'الصف'}</Badge>
+                      {group.is_online ? (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded-full">
+                          <Globe className="h-3 w-3" /> أونلاين
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                          <Building2 className="h-3 w-3" /> سنتر
+                        </span>
+                      )}
+                    </div>
                     <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                      <button onClick={() => setSelectedDetailGroup(group)} className="p-1 text-gray-400 hover:text-indigo-400 rounded">
+                      <button 
+                        onClick={() => openEditModal(group)} 
+                        className="p-1.5 text-gray-400 hover:text-indigo-400 hover:bg-gray-800 rounded-lg transition-colors"
+                        title="تعديل اسم ونوع المجموعة"
+                      >
+                        <Edit2 className="h-4 w-4" />
+                      </button>
+                      <button 
+                        onClick={() => setSelectedDetailGroup(group)} 
+                        className="p-1.5 text-gray-400 hover:text-indigo-400 hover:bg-gray-800 rounded-lg transition-colors"
+                        title="عرض الطلاب والتفاصيل"
+                      >
                         <Eye className="h-4 w-4" />
                       </button>
-                      <button onClick={() => setDeletingGroup(group)} className="p-1 text-gray-400 hover:text-red-400 rounded">
+                      <button 
+                        onClick={() => setDeletingGroup(group)} 
+                        className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded-lg transition-colors"
+                        title="حذف المجموعة"
+                      >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
-                  <h3 className="font-bold text-lg text-gray-100 mt-2">{group.name}</h3>
-                  <p className="text-xs text-gray-400 mt-1">Subject: {group.subjects?.name || 'General'}</p>
+                  <h3 className="font-bold text-lg text-gray-100 mt-2.5">{group.name}</h3>
+                  <p className="text-xs text-gray-400 mt-1">المادة: {group.subjects?.name || 'عام'}</p>
                 </div>
-                <div className="mt-4 pt-3 border-t border-gray-800 flex items-center justify-between text-xs text-gray-500">
+                <div className="mt-4 pt-3 border-t border-gray-800 flex items-center justify-between text-xs text-gray-400">
                   <span className="flex items-center gap-1">
                     <Users className="h-3.5 w-3.5 text-indigo-400" />
-                    Enrolled Roster
+                    كشف الطلاب المسجلين
                   </span>
-                  <span>Year {group.academic_year}</span>
+                  <span className="font-mono text-gray-500">عام {group.academic_year}</span>
                 </div>
               </Card>
             ))}
@@ -174,38 +253,154 @@ export default function GroupsPage() {
         <Modal
           open={isOpen}
           onClose={closeModal}
-          title="Create New Group"
+          title="إنشاء مجموعة دراسية جديدة"
           footer={
             <>
-              <Button variant="secondary" onClick={closeModal}>Cancel</Button>
-              <Button loading={createMutation.isPending} onClick={() => createMutation.mutate()}>Save Group</Button>
+              <Button variant="secondary" onClick={closeModal}>إلغاء</Button>
+              <Button loading={createMutation.isPending} onClick={() => createMutation.mutate()}>حفظ المجموعة</Button>
             </>
           }
         >
           <div className="space-y-4">
-            <Input label="Group Name" placeholder="e.g. MSA — Beginner Group A (صف ألف)" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input 
+              label="اسم المجموعة" 
+              placeholder="مثال: لغة عربية — مستوى أول (صف أ)" 
+              value={name} 
+              onChange={(e) => setName(e.target.value)} 
+            />
+
+            {/* Online / Offline Toggle */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-200 mb-1.5">
+                نوع ونظام حضور المجموعة
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIsOnline(false)}
+                  className={`p-3 rounded-xl border flex flex-col items-center gap-1 text-xs transition-all ${
+                    !isOnline 
+                      ? 'bg-indigo-950/40 border-indigo-500 text-indigo-200 font-bold shadow-sm shadow-indigo-950' 
+                      : 'bg-gray-900 border-gray-800 text-gray-400 hover:border-gray-700'
+                  }`}
+                >
+                  <Building2 className="h-5 w-5 text-indigo-400" />
+                  <span>🏫 حضوري في السنتر</span>
+                  <span className="text-[10px] text-gray-400 font-normal">تسجيل حضور بالـ QR + GPS</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsOnline(true)}
+                  className={`p-3 rounded-xl border flex flex-col items-center gap-1 text-xs transition-all ${
+                    isOnline 
+                      ? 'bg-cyan-950/40 border-cyan-500 text-cyan-200 font-bold shadow-sm shadow-cyan-950' 
+                      : 'bg-gray-900 border-gray-800 text-gray-400 hover:border-gray-700'
+                  }`}
+                >
+                  <Globe className="h-5 w-5 text-cyan-400" />
+                  <span>🌐 أونلاين (عن بعد)</span>
+                  <span className="text-[10px] text-gray-400 font-normal">تحضير يدوي عادي بدون QR</span>
+                </button>
+              </div>
+            </div>
+
             <Select
-              label="Class Level"
+              label="الصف الدراسي"
               options={safeClasses.map((c) => ({ value: c.id, label: c.name }))}
               value={classId}
               onChange={(e) => setClassId(e.target.value)}
-              placeholder="Select class..."
+              placeholder="اختر الصف..."
             />
             <Select
-              label="Subject"
+              label="المادة الدراسية"
               options={safeSubjects.map((s) => ({ value: s.id, label: s.name }))}
               value={subjectId}
               onChange={(e) => setSubjectId(e.target.value)}
-              placeholder="Select subject..."
+              placeholder="اختر المادة..."
             />
             <Select
-              label="Assign Primary Teacher"
+              label="تعيين المدرس الأساسي"
               options={safeTeachers.map((t) => ({ value: t.id, label: t.full_name }))}
               value={teacherId}
               onChange={(e) => setTeacherId(e.target.value)}
-              placeholder="Select instructor..."
+              placeholder="اختر المدرس..."
             />
-            <Input label="Academic Year" value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} />
+            <Input label="العام الدراسي" value={academicYear} onChange={(e) => setAcademicYear(e.target.value)} />
+          </div>
+        </Modal>
+
+        {/* Modal: Edit Group */}
+        <Modal
+          open={!!editingGroup}
+          onClose={() => setEditingGroup(null)}
+          title="تعديل بيانات المجموعة"
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setEditingGroup(null)}>إلغاء</Button>
+              <Button loading={updateMutation.isPending} onClick={() => updateMutation.mutate()}>حفظ التعديلات</Button>
+            </>
+          }
+        >
+          <div className="space-y-4">
+            <Input 
+              label="اسم المجموعة" 
+              placeholder="مثال: لغة عربية — مستوى أول" 
+              value={editName} 
+              onChange={(e) => setEditName(e.target.value)} 
+            />
+
+            {/* Online / Offline Toggle */}
+            <div>
+              <label className="block text-xs font-semibold text-gray-200 mb-1.5">
+                نوع ونظام حضور المجموعة
+              </label>
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={() => setEditIsOnline(false)}
+                  className={`p-3 rounded-xl border flex flex-col items-center gap-1 text-xs transition-all ${
+                    !editIsOnline 
+                      ? 'bg-indigo-950/40 border-indigo-500 text-indigo-200 font-bold shadow-sm shadow-indigo-950' 
+                      : 'bg-gray-900 border-gray-800 text-gray-400 hover:border-gray-700'
+                  }`}
+                >
+                  <Building2 className="h-5 w-5 text-indigo-400" />
+                  <span>🏫 حضوري في السنتر</span>
+                  <span className="text-[10px] text-gray-400 font-normal">تسجيل حضور بالـ QR + GPS</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setEditIsOnline(true)}
+                  className={`p-3 rounded-xl border flex flex-col items-center gap-1 text-xs transition-all ${
+                    editIsOnline 
+                      ? 'bg-cyan-950/40 border-cyan-500 text-cyan-200 font-bold shadow-sm shadow-cyan-950' 
+                      : 'bg-gray-900 border-gray-800 text-gray-400 hover:border-gray-700'
+                  }`}
+                >
+                  <Globe className="h-5 w-5 text-cyan-400" />
+                  <span>🌐 أونلاين (عن بعد)</span>
+                  <span className="text-[10px] text-gray-400 font-normal">تحضير يدوي عادي بدون QR</span>
+                </button>
+              </div>
+            </div>
+
+            <Select
+              label="الصف الدراسي"
+              options={safeClasses.map((c) => ({ value: c.id, label: c.name }))}
+              value={editClassId}
+              onChange={(e) => setEditClassId(e.target.value)}
+              placeholder="اختر الصف..."
+            />
+            <Select
+              label="المادة الدراسية"
+              options={safeSubjects.map((s) => ({ value: s.id, label: s.name }))}
+              value={editSubjectId}
+              onChange={(e) => setEditSubjectId(e.target.value)}
+              placeholder="اختر المادة..."
+            />
+            <Input label="العام الدراسي" value={editAcademicYear} onChange={(e) => setEditAcademicYear(e.target.value)} />
           </div>
         </Modal>
 
@@ -221,8 +416,10 @@ export default function GroupsPage() {
           open={!!deletingGroup}
           onClose={() => setDeletingGroup(null)}
           onConfirm={() => deletingGroup && deleteMutation.mutate(deletingGroup.id)}
-          title="Delete Group"
-          message="Are you sure you want to delete this group?"
+          title="حذف المجموعة"
+          message={`هل أنت متأكد من حذف مجموعة "${deletingGroup?.name}"؟ سيتم حذف جميع بياناتها.`}
+          confirmLabel="نعم، حذف المجموعة"
+          confirmVariant="danger"
           loading={deleteMutation.isPending}
         />
       </div>
