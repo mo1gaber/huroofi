@@ -10,7 +10,7 @@ import { Badge } from '../ui/Badge';
 import { Avatar } from '../ui/Avatar';
 import { supabase } from '../../lib/supabase';
 import { formatDate } from '../../utils';
-import html2canvas from 'html2canvas';
+import { toPng } from 'html-to-image';
 import jsPDF from 'jspdf';
 import toast from 'react-hot-toast';
 
@@ -227,15 +227,13 @@ export default function TeacherReportModal({
       for (let i = 0; i < pageElements.length; i++) {
         if (i > 0) pdf.addPage('a4', 'portrait');
 
-        const canvas = await html2canvas(pageElements[i], {
-          scale: 2, // 2x Retina resolution
-          useCORS: true,
-          logging: false,
+        const imgData = await toPng(pageElements[i], {
+          quality: 0.98,
+          pixelRatio: 2,
           backgroundColor: '#090d16',
-          windowWidth: 800,
+          cacheBust: true,
         });
 
-        const imgData = canvas.toDataURL('image/png', 1.0);
         pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
       }
 
