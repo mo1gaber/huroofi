@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Users, Calendar, DollarSign, BookOpen, Plus, Trash2,
   ChevronDown, ChevronUp, Calculator, Banknote, X, Save,
-  TrendingUp, Award
+  TrendingUp, Award, FileDown
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Card, CardHeader, StatCard } from '../../components/ui/Card';
@@ -13,6 +13,7 @@ import { Button } from '../../components/ui/Button';
 import { ConfirmModal } from '../../components/ui/Modal';
 import { TableSkeleton } from '../../components/ui/Spinner';
 import { supabase } from '../../lib/supabase';
+import TeacherReportModal from '../../components/pdf/TeacherReportModal';
 import toast from 'react-hot-toast';
 
 const PRICE_PER_LECTURE = 100; // EGP
@@ -142,6 +143,8 @@ export default function TeacherSalaryPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteSessionTarget, setDeleteSessionTarget] = useState<any | null>(null);
   const [isDeletingSession, setIsDeletingSession] = useState(false);
+  const [pdfTeacher, setPdfTeacher] = useState<any | null>(null);
+  const [pdfMode, setPdfMode] = useState<'combined' | 'gps' | 'salary'>('salary');
 
   // Month range
   const [yearStr, monthStr] = selectedMonth.split('-');
@@ -393,6 +396,18 @@ export default function TeacherSalaryPage() {
                         >
                           إضافة محاضرة
                         </Button>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          leftIcon={<FileDown className="h-3.5 w-3.5 text-amber-400" />}
+                          onClick={() => {
+                            setPdfTeacher(teacher);
+                            setPdfMode('salary');
+                          }}
+                          className="border-amber-500/30 text-amber-300 hover:bg-amber-950/40 text-xs"
+                        >
+                          تقرير PDF
+                        </Button>
                         <button
                           onClick={() => setExpandedTeacherId(isExpanded ? null : teacher.id)}
                           className="flex items-center justify-center gap-1 text-xs text-gray-400 hover:text-gray-200 transition-colors"
@@ -409,10 +424,36 @@ export default function TeacherSalaryPage() {
 
                       {/* Calculation box */}
                       <div className="bg-gray-900/80 rounded-xl p-4 border border-gray-800">
-                        <h4 className="text-sm font-bold text-gray-200 mb-3 flex items-center gap-2">
-                          <Calculator className="h-4 w-4 text-amber-400" />
-                          الحساب التفصيلي
-                        </h4>
+                        <div className="flex items-center justify-between mb-3">
+                          <h4 className="text-sm font-bold text-gray-200 flex items-center gap-2">
+                            <Calculator className="h-4 w-4 text-amber-400" />
+                            الحساب التفصيلي
+                          </h4>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => {
+                                setPdfTeacher(teacher);
+                                setPdfMode('salary');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-amber-950/40 border border-amber-500/30 text-amber-300 hover:bg-amber-900/50 text-xs font-semibold flex items-center gap-1 transition-colors"
+                              title="تصدير كشف حساب الراتب بصور عالية الجودة"
+                            >
+                              <FileDown className="h-3.5 w-3.5" />
+                              تحميل كشف الراتب (PDF)
+                            </button>
+                            <button
+                              onClick={() => {
+                                setPdfTeacher(teacher);
+                                setPdfMode('combined');
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-indigo-950/40 border border-indigo-500/30 text-indigo-300 hover:bg-indigo-900/50 text-xs font-semibold flex items-center gap-1 transition-colors"
+                              title="تصدير تقرير شامل للحضور GPS والراتب معاً في PDF واحد"
+                            >
+                              <FileDown className="h-3.5 w-3.5" />
+                              التقرير الشامل (حضور + راتب)
+                            </button>
+                          </div>
+                        </div>
                         <div className="space-y-2 text-sm">
                           {qr.length > 0 && (
                             <div className="flex items-center justify-between text-gray-300">
@@ -554,6 +595,17 @@ export default function TeacherSalaryPage() {
           confirmVariant="danger"
           loading={isDeletingSession}
         />
+
+        {/* PDF Export Modal */}
+        {pdfTeacher && (
+          <TeacherReportModal
+            isOpen={!!pdfTeacher}
+            onClose={() => setPdfTeacher(null)}
+            teacher={pdfTeacher}
+            initialMode={pdfMode}
+            initialMonth={selectedMonth}
+          />
+        )}
       </div>
     </AppShell>
   );

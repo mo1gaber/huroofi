@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Users, Calendar, Clock, MapPin, ExternalLink, CheckCircle,
   ShieldCheck, Trash2, Edit2, X, Save, ChevronRight,
-  BookOpen, GraduationCap, ArrowLeft
+  BookOpen, GraduationCap, ArrowLeft, FileDown
 } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Card, CardHeader, StatCard } from '../../components/ui/Card';
@@ -16,6 +16,8 @@ import { TableSkeleton } from '../../components/ui/Spinner';
 import { supabase } from '../../lib/supabase';
 import { formatDate } from '../../utils';
 import { getRobustCurrentPosition, parseCoordinates } from '../../utils/geolocation';
+import { generateTeacherPDF } from '../../utils/generateTeacherPDF';
+import TeacherReportModal from '../../components/pdf/TeacherReportModal';
 import toast from 'react-hot-toast';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -139,10 +141,12 @@ function TeacherDetailDrawer({
   teacher,
   allCheckIns,
   onClose,
+  onOpenPdf,
 }: {
   teacher: any;
   allCheckIns: any[];
   onClose: () => void;
+  onOpenPdf: (teacher: any, mode: 'gps' | 'salary' | 'combined') => void;
 }) {
   const teacherCheckIns = allCheckIns.filter((c) => c.teacher_id === teacher.id);
 
@@ -200,17 +204,30 @@ function TeacherDetailDrawer({
       {/* Panel */}
       <div className="w-full max-w-xl bg-gray-950 border-r border-gray-800 shadow-2xl flex flex-col overflow-hidden" dir="rtl">
         {/* Header */}
-        <div className="p-5 border-b border-gray-800 flex items-center gap-3 bg-gray-900">
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-100">
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <Avatar name={teacher.full_name} src={teacher.avatar_url} size="md" />
-          <div className="flex-1 min-w-0">
-            <h2 className="font-bold text-gray-100 text-lg truncate">{teacher.full_name}</h2>
-            {teacher.phone && (
-              <p className="text-xs text-gray-400 font-mono" dir="ltr">{teacher.phone}</p>
-            )}
+        <div className="p-4 sm:p-5 border-b border-gray-800 flex items-center justify-between gap-3 bg-gray-900">
+          <div className="flex items-center gap-3 min-w-0">
+            <button onClick={onClose} className="text-gray-400 hover:text-gray-100">
+              <ArrowLeft className="h-5 w-5" />
+            </button>
+            <Avatar name={teacher.full_name} src={teacher.avatar_url} size="md" />
+            <div className="min-w-0">
+              <h2 className="font-bold text-gray-100 text-base sm:text-lg truncate">{teacher.full_name}</h2>
+              {teacher.phone && (
+                <p className="text-xs text-gray-400 font-mono" dir="ltr">{teacher.phone}</p>
+              )}
+            </div>
           </div>
+
+          {/* Export PDF Button */}
+          <Button
+            size="sm"
+            variant="secondary"
+            leftIcon={<FileDown className="h-4 w-4 text-indigo-400" />}
+            onClick={() => onOpenPdf(teacher, 'combined')}
+            className="border-indigo-500/30 text-indigo-300 hover:bg-indigo-950/60 shrink-0 shadow-sm"
+          >
+            تقرير PDF
+          </Button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
@@ -233,10 +250,20 @@ function TeacherDetailDrawer({
 
           {/* GPS Check-ins */}
           <section>
-            <h3 className="text-sm font-bold text-gray-200 mb-2 flex items-center gap-2">
-              <MapPin className="h-4 w-4 text-indigo-400" />
-              سجل الحضور والانصراف GPS ({teacherCheckIns.length})
-            </h3>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-sm font-bold text-gray-200 flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-indigo-400" />
+                سجل الحضور والانصراف GPS ({teacherCheckIns.length})
+              </h3>
+              <button
+                onClick={() => onOpenPdf(teacher, 'gps')}
+                className="text-xs text-indigo-400 hover:text-indigo-300 flex items-center gap-1 font-semibold transition-colors"
+                title="تصدير كشف الحضور إلى PDF"
+              >
+                <FileDown className="h-3.5 w-3.5" />
+                تحميل PDF للحضور
+              </button>
+            </div>
             {teacherCheckIns.length === 0 ? (
               <p className="text-xs text-gray-500 text-center py-3">لا توجد سجلات</p>
             ) : (
@@ -314,10 +341,20 @@ function TeacherDetailDrawer({
 
           {/* Lectures */}
           <section>
-            <h3 className="text-sm font-bold text-gray-200 mb-2 flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-amber-400" />
-              المحاضرات ({(lectures as any[]).length})
-            </h3>
+            <div className="flex items-center justify-between mb-2">
+              <h3 className="text-sm font-bold text-gray-200 flex items-center gap-2">
+                <Calendar className="h-4 w-4 text-amber-400" />
+                المحاضرات ({(lectures as any[]).length})
+              </h3>
+              <button
+                onClick={() => onOpenPdf(teacher, 'salary')}
+                className="text-xs text-amber-400 hover:text-amber-300 flex items-center gap-1 font-semibold transition-colors"
+                title="تصدير كشف المحاضرات والراتب إلى PDF"
+              >
+                <FileDown className="h-3.5 w-3.5" />
+                تحميل PDF للمحاضرات
+              </button>
+            </div>
             {lecturesLoading ? (
               <p className="text-xs text-gray-500">جاري التحميل...</p>
             ) : (lectures as any[]).length === 0 ? (
@@ -371,6 +408,8 @@ export default function TeacherMonitoringPage() {
   const [deleteRecord, setDeleteRecord] = useState<any | null>(null);
   const [isDeletingRecord, setIsDeletingRecord] = useState(false);
   const [selectedTeacherDetail, setSelectedTeacherDetail] = useState<any | null>(null);
+  const [pdfTeacher, setPdfTeacher] = useState<any | null>(null);
+  const [pdfInitialMode, setPdfInitialMode] = useState<'combined' | 'gps' | 'salary'>('combined');
 
   // ── Queries ──────────────────────────────────────────────────────────────
   const { data: appSettings = {}, refetch: refetchSettings } = useQuery({
@@ -589,31 +628,45 @@ export default function TeacherMonitoringPage() {
 
         {/* Teachers Quick List (clickable) */}
         <Card>
-          <CardHeader title="المدرسون — اضغط لعرض التفاصيل" icon={<Users className="h-5 w-5" />} />
+          <CardHeader title="المدرسون — اضغط لعرض التفاصيل أو تحميل PDF" icon={<Users className="h-5 w-5" />} />
           <div className="mt-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
             {teachers.map((t: any) => {
               const teacherTodayCI = checkIns.filter((c) => c.teacher_id === t.id && c.date === todayStr);
               const isHereToday = teacherTodayCI.length > 0;
               const stillIn = teacherTodayCI.some((c) => !c.check_out_at);
               return (
-                <button
+                <div
                   key={t.id}
-                  onClick={() => setSelectedTeacherDetail(t)}
-                  className="flex items-center gap-2.5 p-3 rounded-xl bg-gray-900 border border-gray-800 hover:border-indigo-500/50 hover:bg-gray-800/70 transition-all text-right group"
+                  className="flex items-center justify-between p-2.5 rounded-xl bg-gray-900 border border-gray-800 hover:border-indigo-500/50 hover:bg-gray-800/70 transition-all text-right group"
                 >
-                  <Avatar name={t.full_name} src={t.avatar_url} size="sm" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-gray-200 truncate group-hover:text-white">{t.full_name}</p>
-                    {isHereToday ? (
-                      <span className={`text-[10px] font-medium ${stillIn ? 'text-emerald-400' : 'text-gray-500'}`}>
-                        {stillIn ? '🟢 بالسنتر الآن' : '✔️ انصرف اليوم'}
-                      </span>
-                    ) : (
-                      <span className="text-[10px] text-gray-600">لم يحضر اليوم</span>
-                    )}
-                  </div>
-                  <ChevronRight className="h-3.5 w-3.5 text-gray-600 group-hover:text-indigo-400 shrink-0" />
-                </button>
+                  <button
+                    onClick={() => setSelectedTeacherDetail(t)}
+                    className="flex items-center gap-2 flex-1 min-w-0"
+                  >
+                    <Avatar name={t.full_name} src={t.avatar_url} size="sm" />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-gray-200 truncate group-hover:text-white">{t.full_name}</p>
+                      {isHereToday ? (
+                        <span className={`text-[10px] font-medium ${stillIn ? 'text-emerald-400' : 'text-gray-500'}`}>
+                          {stillIn ? '🟢 بالسنتر الآن' : '✔️ انصرف اليوم'}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-gray-600">لم يحضر اليوم</span>
+                      )}
+                    </div>
+                  </button>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPdfTeacher(t);
+                      setPdfInitialMode('combined');
+                    }}
+                    className="p-1.5 rounded-lg text-gray-500 hover:text-indigo-400 hover:bg-gray-800 transition-colors shrink-0"
+                    title="تحميل تقرير PDF لهذا المدرس"
+                  >
+                    <FileDown className="h-4 w-4" />
+                  </button>
+                </div>
               );
             })}
           </div>
@@ -641,9 +694,26 @@ export default function TeacherMonitoringPage() {
               className="w-full bg-gray-800 text-gray-100 text-sm rounded-lg px-3 py-2 border border-gray-700 focus:outline-none"
             />
           </div>
-          <div className="flex items-center gap-2 mt-auto pt-2 sm:pt-0">
+          <div className="flex items-center gap-2 mt-auto pt-2 sm:pt-0 flex-wrap">
             {selectedDate && <button onClick={() => setSelectedDate('')} className="text-xs text-indigo-400 hover:underline">عرض كل التواريخ</button>}
             {selectedTeacherId && <button onClick={() => setSelectedTeacherId('')} className="text-xs text-indigo-400 hover:underline">عرض كل المدرسين</button>}
+            {selectedTeacherId && (
+              <Button
+                size="sm"
+                variant="secondary"
+                leftIcon={<FileDown className="h-4 w-4 text-indigo-400" />}
+                onClick={() => {
+                  const t = teachers.find((x: any) => x.id === selectedTeacherId);
+                  if (t) {
+                    setPdfTeacher(t);
+                    setPdfInitialMode('combined');
+                  }
+                }}
+                className="border-indigo-500/30 text-indigo-300 hover:bg-indigo-950/60 text-xs"
+              >
+                تحميل PDF للمدرس المختار
+              </Button>
+            )}
           </div>
         </div>
 
@@ -795,6 +865,20 @@ export default function TeacherMonitoringPage() {
             teacher={selectedTeacherDetail}
             allCheckIns={checkIns}
             onClose={() => setSelectedTeacherDetail(null)}
+            onOpenPdf={(t, m) => {
+              setPdfTeacher(t);
+              setPdfInitialMode(m);
+            }}
+          />
+        )}
+
+        {/* PDF Export Modal */}
+        {pdfTeacher && (
+          <TeacherReportModal
+            isOpen={!!pdfTeacher}
+            onClose={() => setPdfTeacher(null)}
+            teacher={pdfTeacher}
+            initialMode={pdfInitialMode}
           />
         )}
       </div>
