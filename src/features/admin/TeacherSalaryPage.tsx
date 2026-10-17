@@ -281,15 +281,29 @@ export default function TeacherSalaryPage() {
             </p>
           </div>
 
-          {/* Month picker */}
-          <div className="flex items-center gap-2">
-            <label className="text-xs text-gray-400 shrink-0">الشهر:</label>
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={(e) => setSelectedMonth(e.target.value)}
-              className="bg-gray-800 text-gray-100 text-sm rounded-lg px-3 py-2 border border-gray-700 focus:outline-none focus:border-amber-500"
-            />
+          {/* Actions & Month picker */}
+          <div className="flex items-center gap-3 flex-wrap">
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<FileDown className="h-4 w-4" />}
+              onClick={() => {
+                setPdfTeacher(teachers[0] || null);
+                setPdfMode('salary');
+              }}
+              className="bg-amber-600 hover:bg-amber-500 shadow-md shadow-amber-600/30 text-white font-semibold"
+            >
+              تحميل تقرير PDF
+            </Button>
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-gray-400 shrink-0">الشهر:</label>
+              <input
+                type="month"
+                value={selectedMonth}
+                onChange={(e) => setSelectedMonth(e.target.value)}
+                className="bg-gray-800 text-gray-100 text-sm rounded-lg px-3 py-2 border border-gray-700 focus:outline-none focus:border-amber-500"
+              />
+            </div>
           </div>
         </div>
 

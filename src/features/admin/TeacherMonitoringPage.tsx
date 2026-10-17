@@ -552,14 +552,28 @@ export default function TeacherMonitoringPage() {
               سجل كامل بحضور وانصراف المدرسين. اضغط على أي مدرس لعرض تفاصيله الكاملة.
             </p>
           </div>
-          <Button
-            variant="danger"
-            size="sm"
-            leftIcon={<Trash2 className="h-4 w-4" />}
-            onClick={() => setClearConfirmOpen(true)}
-          >
-            مسح جميع السجلات
-          </Button>
+          <div className="flex items-center gap-2 flex-wrap">
+            <Button
+              variant="primary"
+              size="sm"
+              leftIcon={<FileDown className="h-4 w-4" />}
+              onClick={() => {
+                setPdfTeacher(teachers[0] || null);
+                setPdfInitialMode('combined');
+              }}
+              className="bg-indigo-600 hover:bg-indigo-500 shadow-md shadow-indigo-600/30 font-semibold"
+            >
+              تحميل تقرير PDF
+            </Button>
+            <Button
+              variant="danger"
+              size="sm"
+              leftIcon={<Trash2 className="h-4 w-4" />}
+              onClick={() => setClearConfirmOpen(true)}
+            >
+              مسح جميع السجلات
+            </Button>
+          </div>
         </div>
 
         {/* GPS Setup Card */}
@@ -661,10 +675,11 @@ export default function TeacherMonitoringPage() {
                       setPdfTeacher(t);
                       setPdfInitialMode('combined');
                     }}
-                    className="p-1.5 rounded-lg text-gray-500 hover:text-indigo-400 hover:bg-gray-800 transition-colors shrink-0"
+                    className="px-2.5 py-1.5 rounded-lg bg-indigo-950/70 border border-indigo-500/40 text-indigo-300 hover:bg-indigo-900 hover:text-white transition-all shrink-0 text-xs font-semibold flex items-center gap-1 shadow-sm"
                     title="تحميل تقرير PDF لهذا المدرس"
                   >
-                    <FileDown className="h-4 w-4" />
+                    <FileDown className="h-3.5 w-3.5" />
+                    <span>PDF</span>
                   </button>
                 </div>
               );
@@ -766,6 +781,21 @@ export default function TeacherMonitoringPage() {
                         ? <Badge variant="default" size="sm">انصرف ✔️</Badge>
                         : <Badge variant="purple" size="sm">🟢 بالسنتر الآن</Badge>
                       }
+                      {/* PDF Report button */}
+                      <button
+                        onClick={() => {
+                          const t = teachers.find((x: any) => x.id === ci.teacher_id) || ci.profiles;
+                          if (t) {
+                            setPdfTeacher({ ...t, id: ci.teacher_id, full_name: ci.profiles?.full_name || t.full_name });
+                            setPdfInitialMode('combined');
+                          }
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-indigo-950/60 border border-indigo-500/30 text-indigo-300 hover:bg-indigo-900/60 text-xs font-semibold flex items-center gap-1 transition-colors"
+                        title="تحميل تقرير PDF لهذا المدرس"
+                      >
+                        <FileDown className="h-3.5 w-3.5" />
+                        <span>تقرير PDF</span>
+                      </button>
                       {/* Edit & Delete buttons */}
                       <button
                         onClick={() => setEditRecord(ci)}

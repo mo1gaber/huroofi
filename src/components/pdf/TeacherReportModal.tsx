@@ -19,12 +19,13 @@ const PRICE_PER_LECTURE = 100;
 interface TeacherReportModalProps {
   isOpen: boolean;
   onClose: () => void;
-  teacher: {
+  teacher?: {
     id: string;
     full_name: string;
     phone?: string;
     avatar_url?: string;
-  };
+  } | null;
+  teachersList?: any[];
   initialMode?: 'combined' | 'gps' | 'salary';
   initialMonth?: string; // YYYY-MM
 }
@@ -57,7 +58,8 @@ const MONTH_NAMES_AR: Record<string, string> = {
 export default function TeacherReportModal({
   isOpen,
   onClose,
-  teacher,
+  teacher: initialTeacher,
+  teachersList,
   initialMode = 'combined',
   initialMonth,
 }: TeacherReportModalProps) {
@@ -68,6 +70,32 @@ export default function TeacherReportModal({
   const defaultCurrentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   const [selectedMonth, setSelectedMonth] = useState<string>(initialMonth || defaultCurrentMonth);
   const [isGenerating, setIsGenerating] = useState(false);
+
+  // Fetch all teachers if not supplied
+  const { data: fetchedTeachers = [] } = useQuery({
+    queryKey: ['report-modal-all-teachers'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name, phone, avatar_url')
+        .eq('role', 'teacher')
+        .order('full_name');
+      if (error) throw error;
+      return (data || []) as any[];
+    },
+    enabled: isOpen,
+  });
+
+  const availableTeachers = teachersList && teachersList.length > 0 ? teachersList : fetchedTeachers;
+  const [currentTeacherId, setCurrentTeacherId] = useState<string>(initialTeacher?.id || '');
+
+  const effectiveTeacher =
+    availableTeachers.find((t: any) => t.id === (currentTeacherId || initialTeacher?.id)) ||
+    initialTeacher ||
+    availableTeachers[0] ||
+    null;
+
+  const teacher = effectiveTeacher;
 
   const reportContainerRef = useRef<HTMLDivElement>(null);
 
@@ -84,8 +112,9 @@ export default function TeacherReportModal({
   // ── Queries ────────────────────────────────────────────────────────────────
   // 1. GPS Attendance
   const { data: gpsRecords = [], isLoading: gpsLoading } = useQuery({
-    queryKey: ['report-teacher-gps', teacher.id, selectedMonth],
+    queryKey: ['report-teacher-gps', teacher?.id, selectedMonth],
     queryFn: async () => {
+      if (!teacher?.id) return [];
       let query = supabase
         .from('teacher_attendance')
         .select('*')
@@ -101,13 +130,14 @@ export default function TeacherReportModal({
       if (error) throw error;
       return (data || []) as any[];
     },
-    enabled: isOpen && (mode === 'gps' || mode === 'combined'),
+    enabled: isOpen && !!teacher?.id && (mode === 'gps' || mode === 'combined'),
   });
 
   // 2. QR Lectures
   const { data: qrLectures = [], isLoading: qrLoading } = useQuery({
-    queryKey: ['report-teacher-qr', teacher.id, selectedMonth],
+    queryKey: ['report-teacher-qr', teacher?.id, selectedMonth],
     queryFn: async () => {
+      if (!teacher?.id) return [];
       let query = supabase
         .from('attendance_sessions')
         .select('id, session_date, notes, opened_at, saved_at, groups(name, is_online, subjects(name))')
@@ -122,13 +152,14 @@ export default function TeacherReportModal({
       if (error) throw error;
       return (data || []) as any[];
     },
-    enabled: isOpen && (mode === 'salary' || mode === 'combined'),
+    enabled: isOpen && !!teacher?.id && (mode === 'salary' || mode === 'combined'),
   });
 
   // 3. Manual Lectures
   const { data: manualLectures = [], isLoading: manualLoading } = useQuery({
-    queryKey: ['report-teacher-manual', teacher.id, selectedMonth],
+    queryKey: ['report-teacher-manual', teacher?.id, selectedMonth],
     queryFn: async () => {
+      if (!teacher?.id) return [];
       let query = supabase
         .from('teacher_lecture_log')
         .select('*')
@@ -146,7 +177,7 @@ export default function TeacherReportModal({
       }
       return (data || []) as any[];
     },
-    enabled: isOpen && (mode === 'salary' || mode === 'combined'),
+    enabled: isOpen && !!teacher?.id && (mode === 'salary' || mode === 'combined'),
   });
 
   if (!isOpen) return null;
@@ -209,7 +240,7 @@ export default function TeacherReportModal({
       }
 
       const modeSlug = mode === 'gps' ? 'حضور_GPS' : mode === 'salary' ? 'رواتب_ومحاضرات' : 'تقرير_شامل';
-      const cleanName = teacher.full_name.replace(/[\s/\\?%*:|"<>]/g, '_');
+      const cleanName = (teacher?.full_name || 'معلم').replace(/[\s/\\?%*:|"<>]/g, '_');
       const filename = `${cleanName}_${modeSlug}_${selectedMonth || 'عام'}.pdf`;
 
       pdf.save(filename);
@@ -234,7 +265,7 @@ export default function TeacherReportModal({
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-bold text-gray-100 flex items-center gap-2">
-                تصدير تقرير PDF — {teacher.full_name}
+                تصدير تقرير PDF — {teacher?.full_name || 'اختر المعلم'}
               </h2>
               <p className="text-xs text-gray-400">
                 تصميم صور احترافي فائق الدقة مطابق تماماً لديزاين التطبيق
@@ -264,6 +295,27 @@ export default function TeacherReportModal({
 
         {/* Filters & Mode Selection Row */}
         <div className="px-4 py-3 bg-gray-900/60 border-b border-gray-800/80 flex flex-wrap items-center justify-between gap-3 shrink-0">
+          {/* Teacher Selector */}
+          {availableTeachers.length > 0 && (
+            <div className="flex items-center gap-2">
+              <label className="text-xs text-gray-300 font-semibold flex items-center gap-1">
+                <User className="h-3.5 w-3.5 text-indigo-400" />
+                المعلم:
+              </label>
+              <select
+                value={teacher?.id || ''}
+                onChange={(e) => setCurrentTeacherId(e.target.value)}
+                className="bg-gray-800 text-gray-100 text-xs rounded-lg px-3 py-1.5 border border-gray-700 focus:outline-none focus:border-indigo-500 font-medium"
+              >
+                {availableTeachers.map((t: any) => (
+                  <option key={t.id} value={t.id}>
+                    {t.full_name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {/* Mode Switcher */}
           <div className="flex items-center gap-1.5 bg-gray-950 p-1 rounded-xl border border-gray-800">
             <button
