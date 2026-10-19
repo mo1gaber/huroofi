@@ -160,47 +160,28 @@ export default function TeacherDashboard() {
   // Open attendance roster for a specific schedule & group
   const handleOpenAttendance = async (sch: any, grp: any) => {
     const date = getTodayDate();
-    
-    // Toggle close if already open
-    if (activeSession?.scheduleId === sch.id) {
-      setActiveSession(null);
-      return;
-    }
+    let currentSessionId: string | null = null;
 
-    // For in-center (offline) groups: ensure teacher is verified by GPS today
-    const isOnline = !!grp?.is_online;
-    if (!isOnline && !todayTeacherAttendance?.is_verified) {
-      toast.error(
-        '⚠️ هذه المجموعة حضورية بالسنتر! لا يمكنك فتح الكشف حتى تسجل حضورك بالسنتر عبر الـ GPS أولاً.',
-        { duration: 6000 }
-      );
-      return;
-    }
-
-    setActiveSession({
-      scheduleId: sch.id,
-      groupId: grp.id,
-      groupName: grp.name,
-      date,
-    });
-    setSelectedGroup(grp);
-
-    // Fetch existing session notes and opened_at
+    // Fetch existing session notes and opened_at (order by created_at desc limit 1 to avoid multi-row error)
     try {
-      const { data: existingSession } = await supabase
+      const { data: existingSessions } = await supabase
         .from('attendance_sessions')
         .select('id, opened_at, notes')
         .eq('group_id', grp.id)
         .eq('session_date', date)
-        .maybeSingle();
+        .order('created_at', { ascending: false })
+        .limit(1);
 
-      if (existingSession?.notes) {
-        setLectureNotes(existingSession.notes);
-      } else {
-        setLectureNotes('');
-      }
+      const existingSession = existingSessions?.[0];
 
       if (existingSession?.id) {
+        currentSessionId = existingSession.id;
+        if (existingSession.notes) {
+          setLectureNotes(existingSession.notes);
+        } else {
+          setLectureNotes('');
+        }
+
         if (!existingSession.opened_at) {
           await supabase.from('attendance_sessions')
             .update({ opened_at: new Date().toISOString() })
@@ -221,17 +202,35 @@ export default function TeacherDashboard() {
           setAttendanceMap(loadedMap);
         }
       } else {
-        // Record opened_at timestamp
-        await supabase.from('attendance_sessions').insert({
-          group_id: grp.id,
-          teacher_id: user?.id,
-          session_date: date,
-          opened_at: new Date().toISOString(),
-        });
+        setLectureNotes('');
+        setAttendanceMap({});
+        // Record opened_at timestamp once
+        const { data: newSess } = await supabase
+          .from('attendance_sessions')
+          .insert({
+            group_id: grp.id,
+            teacher_id: user?.id,
+            session_date: date,
+            opened_at: new Date().toISOString(),
+          })
+          .select('id')
+          .single();
+        if (newSess?.id) {
+          currentSessionId = newSess.id;
+        }
       }
     } catch (e) {
       // Non-blocking
     }
+
+    setActiveSession({
+      sessionId: currentSessionId,
+      scheduleId: sch.id,
+      groupId: grp.id,
+      groupName: grp.name,
+      date,
+    });
+    setSelectedGroup(grp);
   };
 
   // Save attendance records and lecture explanation notes
@@ -242,16 +241,32 @@ export default function TeacherDashboard() {
       const savedAt = new Date().toISOString();
       const currentNotes = lectureNotes.trim() || null;
 
-      // Find or create session
-      const { data: existingSession } = await supabase
-        .from('attendance_sessions')
-        .select('id')
-        .eq('group_id', activeSession.groupId)
-        .eq('session_date', activeSession.date)
-        .maybeSingle();
-
-      let sessionId = existingSession?.id;
+      // Find or verify session id (priority: activeSession.sessionId -> query existing)
+      let sessionId = activeSession.sessionId;
       if (!sessionId) {
+        const { data: existingSessions } = await supabase
+          .from('attendance_sessions')
+          .select('id')
+          .eq('group_id', activeSession.groupId)
+          .eq('session_date', activeSession.date)
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        sessionId = existingSessions?.[0]?.id;
+      }
+
+      if (sessionId) {
+        // ALWAYS UPDATE — NEVER INSERT DUPLICATE LECTURE
+        const { error: uErr } = await supabase
+          .from('attendance_sessions')
+          .update({
+            saved_at: savedAt,
+            notes: currentNotes,
+          })
+          .eq('id', sessionId);
+        if (uErr) throw uErr;
+      } else {
+        // Only if really not existing
         const { data: newSess, error: sErr } = await supabase
           .from('attendance_sessions')
           .insert({
@@ -266,13 +281,6 @@ export default function TeacherDashboard() {
           .single();
         if (sErr) throw sErr;
         sessionId = newSess.id;
-      } else {
-        await supabase.from('attendance_sessions')
-          .update({
-            saved_at: savedAt,
-            notes: currentNotes,
-          })
-          .eq('id', sessionId);
       }
 
       // Upsert attendance records (حاضر فقط لمن تم مسحه بالـ QR، والباقي غائب)
@@ -924,7 +932,8 @@ export default function TeacherDashboard() {
         open={qrOpen}
         onClose={() => setQrOpen(false)}
         groupId={selectedGroup?.id || ''}
-        sessionDate={getTodayDate()}
+        sessionDate={activeSession?.date || getTodayDate()}
+        sessionId={activeSession?.sessionId}
       />
     </AppShell>
   );

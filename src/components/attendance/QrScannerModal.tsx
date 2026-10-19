@@ -12,6 +12,7 @@ interface QrScannerModalProps {
   onClose: () => void;
   groupId: string;
   sessionDate: string;
+  sessionId?: string;
   onScanSuccess?: (studentId: string, studentName: string) => void;
 }
 
@@ -38,12 +39,17 @@ function playSuccessBeep() {
   }
 }
 
-export function QrScannerModal({ open, onClose, groupId, sessionDate, onScanSuccess }: QrScannerModalProps) {
+export function QrScannerModal({ open, onClose, groupId, sessionDate, sessionId, onScanSuccess }: QrScannerModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const readerRef = useRef<BrowserMultiFormatReader | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const animFrameRef = useRef<number | null>(null);
   const isRunningRef = useRef(false);
+
+  const currentSessionIdRef = useRef<string | undefined>(sessionId);
+  useEffect(() => {
+    currentSessionIdRef.current = sessionId;
+  }, [sessionId]);
 
   const [scanState, setScanState] = useState<ScanState>('idle');
   const [lastStudent, setLastStudent] = useState<string>('');
@@ -113,31 +119,37 @@ export function QrScannerModal({ open, onClose, groupId, sessionDate, onScanSucc
         return;
       }
 
-      // 2. Find or create attendance session
-      const { data: session } = await supabase
-        .from('attendance_sessions')
-        .select('id')
-        .eq('group_id', groupId)
-        .eq('session_date', sessionDate)
-        .maybeSingle();
-
-      let sessionId = session?.id;
-      if (!sessionId) {
-        const { data: { user } } = await supabase.auth.getUser();
-        const { data: newSession, error: createError } = await supabase
+      // 2. Find or create attendance session (deduplicated by groupId & sessionDate)
+      let targetSessionId = currentSessionIdRef.current;
+      if (!targetSessionId) {
+        const { data: existingSessions } = await supabase
           .from('attendance_sessions')
-          .insert({ group_id: groupId, session_date: sessionDate, teacher_id: user?.id })
           .select('id')
-          .single();
-        if (createError) throw createError;
-        sessionId = newSession.id;
+          .eq('group_id', groupId)
+          .eq('session_date', sessionDate)
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        if (existingSessions && existingSessions.length > 0) {
+          targetSessionId = existingSessions[0].id;
+        } else {
+          const { data: { user } } = await supabase.auth.getUser();
+          const { data: newSession, error: createError } = await supabase
+            .from('attendance_sessions')
+            .insert({ group_id: groupId, session_date: sessionDate, teacher_id: user?.id })
+            .select('id')
+            .single();
+          if (createError) throw createError;
+          targetSessionId = newSession.id;
+        }
+        currentSessionIdRef.current = targetSessionId;
       }
 
       // 3. Upsert attendance record
       const { error: recordError } = await supabase
         .from('attendance_records')
         .upsert(
-          { session_id: sessionId, student_id: studentId, status: 'present' },
+          { session_id: targetSessionId, student_id: studentId, status: 'present' },
           { onConflict: 'session_id,student_id' }
         );
       if (recordError) throw recordError;

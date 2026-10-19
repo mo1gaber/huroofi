@@ -191,7 +191,7 @@ export default function TeacherSalaryPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('attendance_sessions')
-        .select('id, teacher_id, session_date, notes, groups(name, is_online, subjects(name))')
+        .select('id, group_id, teacher_id, session_date, notes, groups(id, name, is_online, subjects(name))')
         .gte('session_date', monthStart)
         .lte('session_date', monthEnd)
         .order('session_date', { ascending: false });
@@ -205,7 +205,17 @@ export default function TeacherSalaryPage() {
   // ── Build teacher summaries ──────────────────────────────────────────────────
   const teacherSummaries = teachers.map((t: any) => {
     const manual = manualLectures.filter((l: any) => l.teacher_id === t.id);
-    const qr = qrLectures.filter((l: any) => l.teacher_id === t.id);
+    const rawQr = qrLectures.filter((l: any) => l.teacher_id === t.id);
+
+    // Deduplicate QR sessions by (group_id, session_date) so duplicate saves never overcount
+    const seenQr = new Set<string>();
+    const qr = rawQr.filter((l: any) => {
+      const gid = l.group_id || l.groups?.id || 'group';
+      const key = `${gid}_${l.session_date}`;
+      if (seenQr.has(key)) return false;
+      seenQr.add(key);
+      return true;
+    });
 
     const manualTotal = manual.reduce((sum: number, l: any) => sum + (l.price_per_lecture || PRICE_PER_LECTURE), 0);
     const qrTotal = qr.length * PRICE_PER_LECTURE;

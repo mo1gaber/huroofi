@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Users, Calendar, Clock, MapPin, ExternalLink, CheckCircle,
@@ -180,18 +180,29 @@ function TeacherDetailDrawer({
   });
 
   // Fetch lectures (attendance_sessions)
-  const { data: lectures = [], isLoading: lecturesLoading } = useQuery({
+  const { data: rawLectures = [], isLoading: lecturesLoading } = useQuery({
     queryKey: ['teacher-lectures-detail', teacher.id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('attendance_sessions')
-        .select('id, session_date, notes, opened_at, saved_at, groups(name, subjects(name))')
+        .select('id, group_id, session_date, notes, opened_at, saved_at, groups(id, name, subjects(name))')
         .eq('teacher_id', teacher.id)
         .order('session_date', { ascending: false });
       if (error) throw error;
-      return data || [];
+      return (data || []) as any[];
     },
   });
+
+  const lectures = useMemo(() => {
+    const seen = new Set<string>();
+    return (rawLectures as any[]).filter((l: any) => {
+      const gid = l.group_id || l.groups?.id || 'group';
+      const key = `${gid}_${l.session_date}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [rawLectures]);
 
   const uniqueStudents = Array.from(
     new Map((students as any[]).map((s: any) => [s.profiles?.id, s.profiles])).values()

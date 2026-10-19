@@ -59,9 +59,10 @@ export default function TeacherAttendancePage() {
         .select('notes')
         .eq('group_id', selectedGroup)
         .eq('session_date', selectedDate)
-        .maybeSingle();
-      if (data?.notes) {
-        setLectureNotes(data.notes);
+        .order('created_at', { ascending: false })
+        .limit(1);
+      if (data && data.length > 0 && data[0].notes) {
+        setLectureNotes(data[0].notes);
       } else {
         setLectureNotes('');
       }
@@ -77,15 +78,16 @@ export default function TeacherAttendancePage() {
 
       // Create or update session
       let sessionId = null;
-      const { data: existingSession } = await supabase
+      const { data: existingSessions } = await supabase
         .from('attendance_sessions')
         .select('id')
         .eq('group_id', selectedGroup)
         .eq('session_date', selectedDate)
-        .maybeSingle();
+        .order('created_at', { ascending: false })
+        .limit(1);
 
-      if (existingSession) {
-        sessionId = existingSession.id;
+      if (existingSessions && existingSessions.length > 0) {
+        sessionId = existingSessions[0].id;
         await supabase
           .from('attendance_sessions')
           .update({ saved_at: savedAt, notes: currentNotes })

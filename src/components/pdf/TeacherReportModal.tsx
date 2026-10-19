@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   X, Download, FileText, MapPin, Calendar, DollarSign,
@@ -140,7 +140,7 @@ export default function TeacherReportModal({
       if (!teacher?.id) return [];
       let query = supabase
         .from('attendance_sessions')
-        .select('id, session_date, notes, opened_at, saved_at, groups(name, is_online, subjects(name))')
+        .select('id, group_id, session_date, notes, opened_at, saved_at, groups(id, name, is_online, subjects(name))')
         .eq('teacher_id', teacher.id)
         .order('session_date', { ascending: false });
 
@@ -186,16 +186,28 @@ export default function TeacherReportModal({
     (mode === 'salary' && (qrLoading || manualLoading)) ||
     (mode === 'combined' && (gpsLoading || qrLoading || manualLoading));
 
+  // Deduplicate QR sessions by (group_id, session_date) so duplicate saves never overcount
+  const uniqueQrLectures = useMemo(() => {
+    const seen = new Set<string>();
+    return qrLectures.filter((lec: any) => {
+      const gid = lec.group_id || lec.groups?.id || 'group';
+      const key = `${gid}_${lec.session_date}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [qrLectures]);
+
   // Calculations
   const verifiedGpsCount = gpsRecords.filter((r) => r.is_verified).length;
   const checkedOutCount = gpsRecords.filter((r) => !!r.check_out_at).length;
 
-  const totalQrSalary = qrLectures.length * PRICE_PER_LECTURE;
+  const totalQrSalary = uniqueQrLectures.length * PRICE_PER_LECTURE;
   const totalManualSalary = manualLectures.reduce(
     (sum: number, l: any) => sum + (l.price_per_lecture ?? PRICE_PER_LECTURE),
     0
   );
-  const totalLecturesCount = qrLectures.length + manualLectures.length;
+  const totalLecturesCount = uniqueQrLectures.length + manualLectures.length;
   const grandTotalSalary = totalQrSalary + totalManualSalary;
 
   let monthLabel = 'كل السجلات';
@@ -665,7 +677,7 @@ export default function TeacherReportModal({
                       <div className="bg-indigo-950/30 border border-indigo-500/20 rounded-xl p-3 text-center">
                         <span className="text-[11px] text-indigo-400 block mb-1">محاضرات QR والسنتر</span>
                         <span className="text-lg font-bold text-indigo-200 font-mono">
-                          {qrLectures.length} محاضرة ({totalQrSalary.toLocaleString('ar-EG')} ج)
+                          {uniqueQrLectures.length} محاضرة ({totalQrSalary.toLocaleString('ar-EG')} ج)
                         </span>
                       </div>
                       <div className="bg-emerald-950/30 border border-emerald-500/20 rounded-xl p-3 text-center">
@@ -716,7 +728,7 @@ export default function TeacherReportModal({
                             ) : (
                               <>
                                 {/* QR Sessions */}
-                                {qrLectures.slice(0, 8).map((lec, idx) => (
+                                {uniqueQrLectures.slice(0, 8).map((lec, idx) => (
                                   <tr key={`qr-${lec.id}`} className="hover:bg-gray-800/40">
                                     <td className="py-2 px-3 text-gray-500 font-mono text-[10px]">{idx + 1}</td>
                                     <td className="py-2 px-3 font-mono font-medium text-gray-200">
@@ -753,7 +765,7 @@ export default function TeacherReportModal({
                                 {/* Manual Sessions */}
                                 {manualLectures.slice(0, 8).map((lec, idx) => (
                                   <tr key={`man-${lec.id}`} className="hover:bg-gray-800/40 bg-emerald-950/10">
-                                    <td className="py-2 px-3 text-gray-500 font-mono text-[10px]">{qrLectures.length + idx + 1}</td>
+                                    <td className="py-2 px-3 text-gray-500 font-mono text-[10px]">{uniqueQrLectures.length + idx + 1}</td>
                                     <td className="py-2 px-3 font-mono font-medium text-emerald-300">
                                       {lec.lecture_date}
                                     </td>
