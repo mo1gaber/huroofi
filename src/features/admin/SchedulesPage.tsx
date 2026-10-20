@@ -17,7 +17,10 @@ export default function SchedulesPage() {
   const [editingSchedule, setEditingSchedule] = useState<Schedule | null>(null);
   const [deletingSchedule, setDeletingSchedule] = useState<Schedule | null>(null);
 
+  // Multi-day selection (only used in create mode)
+  const [selectedDays, setSelectedDays] = useState<number[]>([]);
   const [groupId, setGroupId] = useState('');
+  // Single day for edit mode
   const [dayOfWeek, setDayOfWeek] = useState('1');
   const [startTime, setStartTime] = useState('09:00');
   const [endTime, setEndTime] = useState('10:30');
@@ -69,18 +72,18 @@ export default function SchedulesPage() {
   const safeGroups = groups ?? [];
   const safeSchedules = schedules ?? [];
 
-  // Create Mutation
+  // Create Mutation — inserts one row per selected day
   const createMutation = useMutation({
-    mutationFn: async (payload: any) => {
-      const { error } = await supabase.from('schedules').insert([payload]);
+    mutationFn: async (payloads: any[]) => {
+      const { error } = await supabase.from('schedules').insert(payloads);
       if (error) throw error;
     },
-    onSuccess: () => {
+    onSuccess: (_data, payloads) => {
       queryClient.invalidateQueries({ queryKey: ['admin-schedules'] });
       queryClient.invalidateQueries({ queryKey: ['teacher-schedule'] });
       queryClient.invalidateQueries({ queryKey: ['student-schedule'] });
       queryClient.invalidateQueries({ queryKey: ['group-schedule'] });
-      toast.success('✅ تم إضافة الموعد بنجاح وتحديثه للجميع!');
+      toast.success(`✅ تم إضافة ${payloads.length} موعد بنجاح!`);
       closeModal();
     },
     onError: (err: any) => {
@@ -129,7 +132,7 @@ export default function SchedulesPage() {
   const openCreateModal = () => {
     setEditingSchedule(null);
     setGroupId(safeGroups[0]?.id || '');
-    setDayOfWeek('1');
+    setSelectedDays([]);
     setStartTime('09:00');
     setEndTime('10:30');
     setRoom('');
@@ -140,6 +143,7 @@ export default function SchedulesPage() {
     setEditingSchedule(sch);
     setGroupId(sch.group_id);
     setDayOfWeek(sch.day_of_week.toString());
+    setSelectedDays([]);
     setStartTime(sch.start_time);
     setEndTime(sch.end_time);
     setRoom(sch.room || '');
@@ -150,7 +154,14 @@ export default function SchedulesPage() {
     setIsOpen(false);
     setEditingSchedule(null);
     setGroupId('');
+    setSelectedDays([]);
     setRoom('');
+  };
+
+  const toggleDay = (day: number) => {
+    setSelectedDays((prev) =>
+      prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day]
+    );
   };
 
   const handleSave = () => {
@@ -163,25 +174,40 @@ export default function SchedulesPage() {
       return;
     }
 
-    const payload = {
-      group_id: groupId,
-      day_of_week: parseInt(dayOfWeek),
-      start_time: startTime,
-      end_time: endTime,
-      room: room.trim() || null,
-    };
-
     if (editingSchedule) {
+      // Edit mode: single day from select
+      const payload = {
+        group_id: groupId,
+        day_of_week: parseInt(dayOfWeek),
+        start_time: startTime,
+        end_time: endTime,
+        room: room.trim() || null,
+      };
       updateMutation.mutate({ id: editingSchedule.id, payload });
     } else {
-      createMutation.mutate(payload);
+      // Create mode: one row per selected day
+      if (selectedDays.length === 0) {
+        toast.error('يرجى اختيار يوم واحد على الأقل');
+        return;
+      }
+      const payloads = selectedDays.map((day) => ({
+        group_id: groupId,
+        day_of_week: day,
+        start_time: startTime,
+        end_time: endTime,
+        room: room.trim() || null,
+      }));
+      createMutation.mutate(payloads);
     }
   };
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
-  // Ordered Sunday (0) to Saturday (6) or customary Egyptian week (Sat-Fri or Sun-Sat)
+  // Egyptian week order: Saturday → Friday (6,0,1,2,3,4,5)
   const days = [0, 1, 2, 3, 4, 5, 6];
+
+  // Short Arabic day labels for the toggle buttons
+  const DAY_SHORT_AR = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 
   return (
     <AppShell title="جدول المواعيد والحصص">
@@ -223,8 +249,8 @@ export default function SchedulesPage() {
                 ) : (
                   <div className="space-y-2.5">
                     {daySchedules.map((sch) => (
-                      <div 
-                        key={sch.id} 
+                      <div
+                        key={sch.id}
                         className="p-3 rounded-xl bg-gray-800/60 border border-gray-700/60 hover:border-indigo-500/40 transition-all flex items-start justify-between gap-3 group"
                       >
                         <div className="min-w-0 flex-1">
@@ -247,15 +273,15 @@ export default function SchedulesPage() {
 
                         {/* Action buttons (Edit & Delete) */}
                         <div className="flex items-center gap-1">
-                          <button 
-                            onClick={() => openEditModal(sch)} 
+                          <button
+                            onClick={() => openEditModal(sch)}
                             className="p-1.5 text-gray-400 hover:text-indigo-400 hover:bg-indigo-500/10 rounded-lg transition-colors"
                             title="تعديل الموعد"
                           >
                             <Edit2 className="h-4 w-4" />
                           </button>
-                          <button 
-                            onClick={() => setDeletingSchedule(sch)} 
+                          <button
+                            onClick={() => setDeletingSchedule(sch)}
                             className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
                             title="حذف الموعد"
                           >
@@ -282,12 +308,17 @@ export default function SchedulesPage() {
                 إلغاء
               </Button>
               <Button loading={isSaving} onClick={handleSave}>
-                {editingSchedule ? 'حفظ التعديلات' : 'إضافة الموعد'}
+                {editingSchedule
+                  ? 'حفظ التعديلات'
+                  : selectedDays.length > 1
+                  ? `إضافة ${selectedDays.length} مواعيد`
+                  : 'إضافة الموعد'}
               </Button>
             </>
           }
         >
-          <div className="space-y-4">
+          <div className="space-y-5">
+            {/* Group selector */}
             <Select
               label="المجموعة الدراسية"
               options={safeGroups.map((g) => ({ value: g.id, label: g.name }))}
@@ -296,45 +327,112 @@ export default function SchedulesPage() {
               placeholder="اختر المجموعة..."
             />
 
-            <Select
-              label="يوم الحصة"
-              options={DAY_NAMES.map((name, idx) => ({ 
-                value: idx.toString(), 
-                label: `${DAY_NAMES_AR[idx]} (${name})` 
-              }))}
-              value={dayOfWeek}
-              onChange={(e) => setDayOfWeek(e.target.value)}
-            />
+            {/* Day selector */}
+            {editingSchedule ? (
+              /* Edit mode: single select */
+              <Select
+                label="يوم الحصة"
+                options={DAY_NAMES.map((name, idx) => ({
+                  value: idx.toString(),
+                  label: `${DAY_NAMES_AR[idx]} (${name})`,
+                }))}
+                value={dayOfWeek}
+                onChange={(e) => setDayOfWeek(e.target.value)}
+              />
+            ) : (
+              /* Create mode: multi-select day toggle buttons */
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  أيام الحصة
+                  {selectedDays.length > 0 && (
+                    <span className="mr-2 text-xs text-indigo-400 font-normal">
+                      ({selectedDays.length} {selectedDays.length === 1 ? 'يوم' : 'أيام'} مختارة)
+                    </span>
+                  )}
+                </label>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {[0, 1, 2, 3, 4, 5, 6].map((day) => {
+                    const isSelected = selectedDays.includes(day);
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => toggleDay(day)}
+                        className={`
+                          flex flex-col items-center justify-center py-2.5 px-1 rounded-xl text-center transition-all
+                          border-2 font-medium select-none
+                          ${isSelected
+                            ? 'bg-indigo-600 border-indigo-400 text-white shadow-lg shadow-indigo-600/30 scale-105'
+                            : 'bg-gray-800/60 border-gray-700 text-gray-400 hover:border-indigo-500/50 hover:text-gray-200 hover:bg-gray-800'
+                          }
+                        `}
+                      >
+                        <span className="text-[11px] leading-tight">{DAY_SHORT_AR[day]}</span>
+                        {isSelected && (
+                          <span className="mt-1 h-1.5 w-1.5 rounded-full bg-white/80 block" />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                {selectedDays.length === 0 && (
+                  <p className="text-xs text-amber-400/80 mt-2 flex items-center gap-1">
+                    <span>⚠️</span>
+                    <span>اختر يوم واحد على الأقل</span>
+                  </p>
+                )}
+              </div>
+            )}
 
-            <div className="grid grid-cols-2 gap-3">
-              <Input 
-                label="وقت البدء" 
-                type="time" 
-                value={startTime} 
-                onChange={(e) => setStartTime(e.target.value)} 
-              />
-              <Input 
-                label="وقت الانتهاء" 
-                type="time" 
-                value={endTime} 
-                onChange={(e) => setEndTime(e.target.value)} 
-              />
+            {/* Time inputs */}
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">التوقيت</label>
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  label="وقت البدء"
+                  type="time"
+                  value={startTime}
+                  onChange={(e) => setStartTime(e.target.value)}
+                />
+                <Input
+                  label="وقت الانتهاء"
+                  type="time"
+                  value={endTime}
+                  onChange={(e) => setEndTime(e.target.value)}
+                />
+              </div>
             </div>
 
-            <Input 
-              label="القاعة / الفصل / المعمل (اختياري)" 
-              placeholder="مثال: قاعة 1، معمل اللغات..." 
-              value={room} 
-              onChange={(e) => setRoom(e.target.value)} 
+            {/* Room */}
+            <Input
+              label="القاعة / الفصل / المعمل (اختياري)"
+              placeholder="مثال: قاعة 1، معمل اللغات..."
+              value={room}
+              onChange={(e) => setRoom(e.target.value)}
             />
 
-            {editingSchedule && (
+            {/* Info banners */}
+            {editingSchedule ? (
               <div className="p-3 rounded-lg bg-indigo-950/40 border border-indigo-500/30 text-xs text-indigo-300 flex items-start gap-2">
                 <CheckCircle2 className="h-4 w-4 text-indigo-400 shrink-0 mt-0.5" />
                 <span>
                   عند حفظ التعديل، سيتم تحديث الموعد مباشرة في حسابات المدرسين والطلاب المنضمين لهذه المجموعة في الحال.
                 </span>
               </div>
+            ) : (
+              selectedDays.length > 1 && (
+                <div className="p-3 rounded-lg bg-emerald-950/40 border border-emerald-500/30 text-xs text-emerald-300 flex items-start gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span>
+                    سيتم إضافة <strong>{selectedDays.length} مواعيد</strong> للمجموعة في الأيام التالية:{' '}
+                    {selectedDays
+                      .slice()
+                      .sort((a, b) => a - b)
+                      .map((d) => DAY_NAMES_AR[d])
+                      .join(' ، ')}
+                  </span>
+                </div>
+              )
             )}
           </div>
         </Modal>
