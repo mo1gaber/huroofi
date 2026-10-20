@@ -204,7 +204,7 @@ export default function SchedulesPage() {
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
   // Egyptian week order: Saturday → Friday (6,0,1,2,3,4,5)
-  const days = [0, 1, 2, 3, 4, 5, 6];
+  const days = [6, 0, 1, 2, 3, 4, 5];
 
   // Short Arabic day labels for the toggle buttons
   const DAY_SHORT_AR = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
@@ -342,16 +342,40 @@ export default function SchedulesPage() {
             ) : (
               /* Create mode: multi-select day toggle buttons */
               <div>
-                <label className="block text-sm font-medium text-gray-300 mb-2">
-                  أيام الحصة
-                  {selectedDays.length > 0 && (
-                    <span className="mr-2 text-xs text-indigo-400 font-normal">
-                      ({selectedDays.length} {selectedDays.length === 1 ? 'يوم' : 'أيام'} مختارة)
-                    </span>
-                  )}
-                </label>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="block text-sm font-medium text-gray-300">
+                    أيام الحصة
+                    {selectedDays.length > 0 && (
+                      <span className="mr-2 text-xs text-indigo-400 font-normal">
+                        ({selectedDays.length} {selectedDays.length === 1 ? 'يوم' : 'أيام'} مختارة)
+                      </span>
+                    )}
+                  </label>
+                  <div className="flex items-center gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedDays([6, 0, 1, 2, 3, 4, 5])}
+                      className="text-indigo-400 hover:text-indigo-300 transition-colors"
+                    >
+                      تحديد الكل
+                    </button>
+                    {selectedDays.length > 0 && (
+                      <>
+                        <span className="text-gray-600">•</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDays([])}
+                          className="text-gray-400 hover:text-gray-300 transition-colors"
+                        >
+                          مسح
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
                 <div className="grid grid-cols-7 gap-1.5">
-                  {[0, 1, 2, 3, 4, 5, 6].map((day) => {
+                  {[6, 0, 1, 2, 3, 4, 5].map((day) => {
                     const isSelected = selectedDays.includes(day);
                     return (
                       <button
@@ -367,7 +391,7 @@ export default function SchedulesPage() {
                           }
                         `}
                       >
-                        <span className="text-[11px] leading-tight">{DAY_SHORT_AR[day]}</span>
+                        <span className="text-[11px] leading-tight font-bold">{DAY_SHORT_AR[day]}</span>
                         {isSelected && (
                           <span className="mt-1 h-1.5 w-1.5 rounded-full bg-white/80 block" />
                         )}
