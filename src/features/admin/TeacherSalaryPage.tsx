@@ -191,7 +191,7 @@ export default function TeacherSalaryPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('attendance_sessions')
-        .select('id, group_id, teacher_id, session_date, notes, groups(id, name, is_online, subjects(name))')
+        .select('id, group_id, teacher_id, session_date, notes, groups(id, name, is_online, session_price, subjects(name))')
         .gte('session_date', monthStart)
         .lte('session_date', monthEnd)
         .order('session_date', { ascending: false });
@@ -218,7 +218,7 @@ export default function TeacherSalaryPage() {
     });
 
     const manualTotal = manual.reduce((sum: number, l: any) => sum + (l.price_per_lecture || PRICE_PER_LECTURE), 0);
-    const qrTotal = qr.length * PRICE_PER_LECTURE;
+    const qrTotal = qr.reduce((sum: number, l: any) => sum + (Number(l.groups?.session_price) || PRICE_PER_LECTURE), 0);
     const totalLectures = manual.length + qr.length;
     const totalSalary = manualTotal + qrTotal;
 
@@ -287,7 +287,7 @@ export default function TeacherSalaryPage() {
               حساب رواتب ومحاضرات المدرسين
             </h1>
             <p className="text-sm text-gray-400 mt-1">
-              احسب عدد المحاضرات لكل مدرس وراتبه الشهري. كل محاضرة = <span className="text-amber-400 font-bold">{PRICE_PER_LECTURE} جنيه</span>.
+              احسب عدد المحاضرات لكل مدرس وراتبه الشهري وفقاً لسعر الحصة المحدد لكل مجموعة.
             </p>
           </div>
 
@@ -338,8 +338,8 @@ export default function TeacherSalaryPage() {
             color="violet"
           />
           <StatCard
-            label="سعر المحاضرة"
-            value={`${PRICE_PER_LECTURE} ج`}
+            label="تسعير الحصص"
+            value="حسب المجموعة"
             icon={<TrendingUp className="h-6 w-6" />}
             color="orange"
           />
@@ -386,7 +386,7 @@ export default function TeacherSalaryPage() {
           </Card>
         ) : (
           <div className="space-y-4">
-            {teacherSummaries.map(({ teacher, manual, qr, totalLectures, totalSalary }) => {
+            {teacherSummaries.map(({ teacher, manual, qr, totalLectures, totalSalary, qrTotal }) => {
               const isExpanded = expandedTeacherId === teacher.id;
               return (
                 <Card key={teacher.id} className="border-gray-800">
@@ -481,8 +481,8 @@ export default function TeacherSalaryPage() {
                         <div className="space-y-2 text-sm">
                           {qr.length > 0 && (
                             <div className="flex items-center justify-between text-gray-300">
-                              <span>محاضرات QR ({qr.length} × {PRICE_PER_LECTURE} ج)</span>
-                              <span className="font-mono font-bold text-indigo-300">{(qr.length * PRICE_PER_LECTURE).toLocaleString('ar-EG')} ج</span>
+                              <span>محاضرات المجموعات ({qr.length} محاضرة)</span>
+                              <span className="font-mono font-bold text-indigo-300">{qrTotal.toLocaleString('ar-EG')} ج</span>
                             </div>
                           )}
                           {manual.length > 0 && (
@@ -524,7 +524,7 @@ export default function TeacherSalaryPage() {
                                   )}
                                 </div>
                                 <div className="flex items-center gap-2 shrink-0">
-                                  <span className="font-mono text-indigo-300 font-bold">{PRICE_PER_LECTURE} ج</span>
+                                  <span className="font-mono text-indigo-300 font-bold">{(lec.groups?.session_price || PRICE_PER_LECTURE)} ج</span>
                                   <button
                                     onClick={() => setDeleteSessionTarget(lec)}
                                     className="opacity-0 group-hover:opacity-100 text-gray-500 hover:text-red-400 transition-all p-1"

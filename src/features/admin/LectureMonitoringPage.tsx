@@ -92,7 +92,7 @@ export default function LectureMonitoringPage() {
         .from('attendance_sessions')
         .select(`
           id, session_date, opened_at, saved_at, notes, teacher_id, group_id,
-          groups(id, name, is_online, classes(name), subjects(name)),
+          groups(id, name, is_online, session_price, classes(name), subjects(name)),
           profiles:teacher_id(id, full_name, phone, avatar_url),
           attendance_records(
             id, status, student_id,
@@ -410,6 +410,9 @@ export default function LectureMonitoringPage() {
                               <Building2 className="h-3 w-3" /> سنتر
                             </span>
                           )}
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 bg-amber-950/60 border border-amber-500/30 px-2 py-0.5 rounded-full font-mono">
+                            💰 {grp?.session_price || 100} ج
+                          </span>
 
                           {grp?.subjects?.name && (
                             <span className="text-xs bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded font-medium">

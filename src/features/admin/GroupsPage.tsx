@@ -27,6 +27,7 @@ export default function GroupsPage() {
   const [teacherId, setTeacherId] = useState('');
   const [academicYear, setAcademicYear] = useState('2025');
   const [isOnline, setIsOnline] = useState(false);
+  const [sessionPrice, setSessionPrice] = useState('100');
 
   // Edit form state
   const [editName, setEditName] = useState('');
@@ -34,6 +35,7 @@ export default function GroupsPage() {
   const [editSubjectId, setEditSubjectId] = useState('');
   const [editAcademicYear, setEditAcademicYear] = useState('2025');
   const [editIsOnline, setEditIsOnline] = useState(false);
+  const [editSessionPrice, setEditSessionPrice] = useState('100');
 
   const { data: groups = [], isLoading } = useQuery({
     queryKey: ['admin-groups'],
@@ -88,6 +90,7 @@ export default function GroupsPage() {
           subject_id: subjectId || null, 
           academic_year: academicYear,
           is_online: isOnline,
+          session_price: parseFloat(sessionPrice) || 100,
         },
       ]).select().single();
       if (error) throw error;
@@ -104,7 +107,11 @@ export default function GroupsPage() {
       closeModal();
     },
     onError: (err: any) => {
-      toast.error(err.message || 'فشل إنشاء المجموعة');
+      if (err.message?.includes('session_price')) {
+        toast.error('يرجى تنفيذ سكريبت add_groups_session_price.sql في Supabase لإضافة عمود سعر الحصة');
+      } else {
+        toast.error(err.message || 'فشل إنشاء المجموعة');
+      }
     },
   });
 
@@ -117,6 +124,7 @@ export default function GroupsPage() {
         subject_id: editSubjectId || null,
         academic_year: editAcademicYear,
         is_online: editIsOnline,
+        session_price: parseFloat(editSessionPrice) || 100,
       }).eq('id', editingGroup.id);
       if (error) throw error;
     },
@@ -126,7 +134,11 @@ export default function GroupsPage() {
       setEditingGroup(null);
     },
     onError: (err: any) => {
-      toast.error(err.message || 'فشل تعديل المجموعة');
+      if (err.message?.includes('session_price')) {
+        toast.error('يرجى تنفيذ سكريبت add_groups_session_price.sql في Supabase لإضافة عمود سعر الحصة');
+      } else {
+        toast.error(err.message || 'فشل تعديل المجموعة');
+      }
     },
   });
 
@@ -152,6 +164,7 @@ export default function GroupsPage() {
     setEditSubjectId(group.subject_id || '');
     setEditAcademicYear(group.academic_year || '2025');
     setEditIsOnline(!!group.is_online);
+    setEditSessionPrice(group.session_price != null ? String(group.session_price) : '100');
   };
 
   const closeModal = () => {
@@ -161,6 +174,7 @@ export default function GroupsPage() {
     setSubjectId('');
     setTeacherId('');
     setIsOnline(false);
+    setSessionPrice('100');
   };
 
   return (
@@ -235,7 +249,21 @@ export default function GroupsPage() {
                     </div>
                   </div>
                   <h3 className="font-bold text-lg text-gray-100 mt-2.5">{group.name}</h3>
-                  <p className="text-xs text-gray-400 mt-1">المادة: {group.subjects?.name || 'عام'}</p>
+                  <div className="flex items-center justify-between mt-2 gap-2 flex-wrap">
+                    <p className="text-xs text-gray-400">المادة: {group.subjects?.name || 'عام'}</p>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        openEditModal(group);
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 bg-amber-950/60 border border-amber-500/30 px-2.5 py-1 rounded-lg hover:border-amber-400 hover:bg-amber-950/90 transition-all font-mono"
+                      title="اضغط لتعديل سعر الحصة"
+                    >
+                      <span>💰 {group.session_price ?? 100} ج / حصة</span>
+                      <Edit2 className="h-3 w-3 opacity-60" />
+                    </button>
+                  </div>
                 </div>
                 <div className="mt-4 pt-3 border-t border-gray-800 flex items-center justify-between text-xs text-gray-400">
                   <span className="flex items-center gap-1">
@@ -305,13 +333,24 @@ export default function GroupsPage() {
               </div>
             </div>
 
-            <Select
-              label="الصف الدراسي"
-              options={safeClasses.map((c) => ({ value: c.id, label: c.name }))}
-              value={classId}
-              onChange={(e) => setClassId(e.target.value)}
-              placeholder="اختر الصف..."
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Select
+                label="الصف الدراسي"
+                options={safeClasses.map((c) => ({ value: c.id, label: c.name }))}
+                value={classId}
+                onChange={(e) => setClassId(e.target.value)}
+                placeholder="اختر الصف..."
+              />
+              <Input 
+                label="سعر الحصة (جنيه)" 
+                type="number"
+                min="0"
+                step="5"
+                placeholder="100" 
+                value={sessionPrice} 
+                onChange={(e) => setSessionPrice(e.target.value)} 
+              />
+            </div>
             <Select
               label="المادة الدراسية"
               options={safeSubjects.map((s) => ({ value: s.id, label: s.name }))}
@@ -386,13 +425,24 @@ export default function GroupsPage() {
               </div>
             </div>
 
-            <Select
-              label="الصف الدراسي"
-              options={safeClasses.map((c) => ({ value: c.id, label: c.name }))}
-              value={editClassId}
-              onChange={(e) => setEditClassId(e.target.value)}
-              placeholder="اختر الصف..."
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Select
+                label="الصف الدراسي"
+                options={safeClasses.map((c) => ({ value: c.id, label: c.name }))}
+                value={editClassId}
+                onChange={(e) => setEditClassId(e.target.value)}
+                placeholder="اختر الصف..."
+              />
+              <Input 
+                label="سعر الحصة (جنيه)" 
+                type="number"
+                min="0"
+                step="5"
+                placeholder="100" 
+                value={editSessionPrice} 
+                onChange={(e) => setEditSessionPrice(e.target.value)} 
+              />
+            </div>
             <Select
               label="المادة الدراسية"
               options={safeSubjects.map((s) => ({ value: s.id, label: s.name }))}

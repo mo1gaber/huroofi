@@ -140,7 +140,7 @@ export default function TeacherReportModal({
       if (!teacher?.id) return [];
       let query = supabase
         .from('attendance_sessions')
-        .select('id, group_id, session_date, notes, opened_at, saved_at, groups(id, name, is_online, subjects(name))')
+        .select('id, group_id, session_date, notes, opened_at, saved_at, groups(id, name, is_online, session_price, subjects(name))')
         .eq('teacher_id', teacher.id)
         .order('session_date', { ascending: false });
 
@@ -202,7 +202,10 @@ export default function TeacherReportModal({
   const verifiedGpsCount = gpsRecords.filter((r) => r.is_verified).length;
   const checkedOutCount = gpsRecords.filter((r) => !!r.check_out_at).length;
 
-  const totalQrSalary = uniqueQrLectures.length * PRICE_PER_LECTURE;
+  const totalQrSalary = uniqueQrLectures.reduce(
+    (sum: number, l: any) => sum + (Number(l.groups?.session_price) || PRICE_PER_LECTURE),
+    0
+  );
   const totalManualSalary = manualLectures.reduce(
     (sum: number, l: any) => sum + (l.price_per_lecture ?? PRICE_PER_LECTURE),
     0
@@ -640,7 +643,7 @@ export default function TeacherReportModal({
                           الفترة: <span className="text-amber-400 font-bold">{monthLabel}</span>
                         </div>
                         <p className="text-[10px] text-gray-400 font-mono">
-                          سعر المحاضرة: <span className="text-emerald-400 font-bold">{PRICE_PER_LECTURE} جنيه</span>
+                          سعر المحاضرة: <span className="text-emerald-400 font-bold">حسب المجموعة</span>
                         </p>
                       </div>
                     </div>
@@ -757,7 +760,7 @@ export default function TeacherReportModal({
                                       {lec.notes || '—'}
                                     </td>
                                     <td className="py-2 px-3 text-center font-mono font-bold text-amber-400">
-                                      {PRICE_PER_LECTURE} ج
+                                      {lec.groups?.session_price ?? PRICE_PER_LECTURE} ج
                                     </td>
                                   </tr>
                                 ))}

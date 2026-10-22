@@ -185,7 +185,7 @@ function TeacherDetailDrawer({
     queryFn: async () => {
       const { data, error } = await supabase
         .from('attendance_sessions')
-        .select('id, group_id, session_date, notes, opened_at, saved_at, groups(id, name, subjects(name))')
+        .select('id, group_id, session_date, notes, opened_at, saved_at, groups(id, name, session_price, subjects(name))')
         .eq('teacher_id', teacher.id)
         .order('session_date', { ascending: false });
       if (error) throw error;
@@ -376,7 +376,12 @@ function TeacherDetailDrawer({
                   <div key={lec.id} className="bg-gray-900 rounded-xl p-3 border border-gray-800 text-xs">
                     <div className="flex items-center justify-between">
                       <span className="font-semibold text-gray-200">{lec.groups?.name || '—'}</span>
-                      <span className="font-mono text-indigo-400">{lec.session_date}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-amber-300 font-bold bg-amber-950/40 border border-amber-500/20 px-1.5 py-0.5 rounded text-[11px]">
+                          {lec.groups?.session_price || 100} ج
+                        </span>
+                        <span className="font-mono text-indigo-400">{lec.session_date}</span>
+                      </div>
                     </div>
                     {lec.groups?.subjects?.name && (
                       <p className="text-gray-500 mt-0.5">{lec.groups.subjects.name}</p>

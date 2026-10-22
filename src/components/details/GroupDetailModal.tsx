@@ -32,6 +32,10 @@ export function GroupDetailModal({ open, onClose, group }: GroupDetailModalProps
           </div>
           <div className="flex items-center gap-3">
             <div className="p-3 rounded-xl bg-gray-900/80 border border-gray-800 text-center">
+              <p className="text-xl font-bold text-amber-400 font-mono">{group.session_price ?? 100} ج</p>
+              <p className="text-xs text-gray-500">سعر الحصة</p>
+            </div>
+            <div className="p-3 rounded-xl bg-gray-900/80 border border-gray-800 text-center">
               <p className="text-xl font-bold text-indigo-400">Active</p>
               <p className="text-xs text-gray-500">Group Status</p>
             </div>

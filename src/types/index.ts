@@ -79,6 +79,7 @@ export interface Group {
   academic_year: string;
   is_active: boolean;
   is_online?: boolean;
+  session_price?: number;
   created_by?: string | null;
   created_at: string;
   updated_at: string;
