@@ -1,35 +1,40 @@
 -- ============================================================
--- إضافة حساب أدمن (Admin) جديد لنظام بيان
--- افتح Supabase Dashboard -> SQL Editor والصق هذا الكود واضغط Run
+-- إضافة أو إصلاح حساب أدمن (Admin) في نظام بيان
+-- انسخ هذا الكود بالكامل وضعه في Supabase Dashboard -> SQL Editor ثم اضغط Run
 -- ============================================================
 
 DO $$
 DECLARE
-  new_admin_email    TEXT := 'admin2@edu.com';       -- 👈 غير الإيميل هنا
-  new_admin_password TEXT := 'password123';         -- 👈 غير كلمة المرور هنا
-  new_admin_name     TEXT := 'أ. أحمد علي (أدمن)';   -- 👈 اكتب اسم الأدمن هنا
-  existing_user_id   UUID;
-  target_user_id     UUID := gen_random_uuid();
+  target_email    TEXT := 'nahed@edu.com';       -- 👈 البريد الإلكتروني للحساب
+  target_password TEXT := 'password123';         -- 👈 كلمة المرور
+  target_name     TEXT := 'أ.ناهد (أدمن)';       -- 👈 الاسم
+  existing_id     UUID;
+  new_id          UUID := gen_random_uuid();
 BEGIN
 
-  -- 1. التحقق هل الإيميل مسجل مسبقاً في auth.users
-  SELECT id INTO existing_user_id 
-  FROM auth.users 
-  WHERE lower(email) = lower(new_admin_email) 
-  LIMIT 1;
+  -- 1. فحص هل الحساب موجود مسبقاً في auth.users
+  SELECT id INTO existing_id FROM auth.users WHERE lower(email) = lower(target_email) LIMIT 1;
 
-  IF existing_user_id IS NOT NULL THEN
-    -- إذا كان الإيميل مسجلاً بالفعل، يتم تحديث الباسورد والبيانات
+  IF existing_id IS NOT NULL THEN
+    -- إصلاح وتحديث الحساب بكافة الحقول الإلزامية التي يطلبها Supabase Auth (raw_app_meta_data وغيرها)
     UPDATE auth.users
-    SET encrypted_password = crypt(new_admin_password, gen_salt('bf')),
-        email_confirmed_at = COALESCE(email_confirmed_at, NOW()),
-        raw_user_meta_data = jsonb_build_object('full_name', new_admin_name, 'role', 'admin'),
-        updated_at = NOW()
-    WHERE id = existing_user_id;
+    SET 
+      encrypted_password = crypt(target_password, gen_salt('bf')),
+      email_confirmed_at = COALESCE(email_confirmed_at, NOW()),
+      raw_app_meta_data = '{"provider": "email", "providers": ["email"]}'::jsonb,
+      raw_user_meta_data = jsonb_build_object('full_name', target_name, 'role', 'admin'),
+      aud = 'authenticated',
+      role = 'authenticated',
+      confirmation_token = '',
+      recovery_token = '',
+      email_change_token_new = '',
+      email_change = '',
+      updated_at = NOW()
+    WHERE id = existing_id;
 
-    target_user_id := existing_user_id;
+    new_id := existing_id;
   ELSE
-    -- إذا كان جديداً، يتم إنشاؤه مباشرة ومفعل فوراً
+    -- إنشاء الحساب لأول مرة بكامل الحقول الإلزامية المشفرة والمفعلة فوراً
     INSERT INTO auth.users (
       instance_id,
       id,
@@ -38,43 +43,50 @@ BEGIN
       email,
       encrypted_password,
       email_confirmed_at,
+      raw_app_meta_data,
       raw_user_meta_data,
       created_at,
       updated_at,
-      is_super_admin
+      is_super_admin,
+      confirmation_token,
+      recovery_token,
+      email_change_token_new,
+      email_change
     ) VALUES (
       '00000000-0000-0000-0000-000000000000',
-      target_user_id,
+      new_id,
       'authenticated',
       'authenticated',
-      lower(new_admin_email),
-      crypt(new_admin_password, gen_salt('bf')),
+      lower(target_email),
+      crypt(target_password, gen_salt('bf')),
       NOW(),
-      jsonb_build_object('full_name', new_admin_name, 'role', 'admin'),
+      '{"provider": "email", "providers": ["email"]}'::jsonb,
+      jsonb_build_object('full_name', target_name, 'role', 'admin'),
       NOW(),
       NOW(),
-      false
+      false,
+      '', '', '', ''
     );
   END IF;
 
-  -- 2. ترقية أو إضافة البروفايل الخاص به في public.profiles ليكون role = admin
+  -- 2. ترقية وتثبيت الحساب في جدول public.profiles ليكون role = admin
   INSERT INTO public.profiles (id, email, full_name, role, is_active)
   VALUES (
-    target_user_id,
-    lower(new_admin_email),
-    new_admin_name,
+    new_id,
+    lower(target_email),
+    target_name,
     'admin',
     true
   )
   ON CONFLICT (id) DO UPDATE SET
     role = 'admin',
     is_active = true,
-    full_name = new_admin_name;
+    full_name = target_name;
 
 END $$;
 
--- التأكد من النتيجة وعرض حسابات الأدمن
-SELECT id, email, full_name, role, is_active, created_at 
+-- عرض حسابات الأدمن للتأكيد
+SELECT id, email, full_name, role, is_active 
 FROM public.profiles 
 WHERE role = 'admin'
 ORDER BY created_at DESC;

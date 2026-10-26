@@ -46,8 +46,13 @@ export default function LoginPage() {
   async function onSubmit(values: LoginFormValues) {
     try {
       await signIn(values.email, values.password);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Sign in failed';
+    } catch (error: any) {
+      let message = error?.message;
+      if (!message || message === '{}' || message === '[object Object]') {
+        message = 'بيانات الدخول غير صحيحة أو الحساب غير مفعل.';
+      } else if (message.includes('Invalid login credentials')) {
+        message = 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+      }
       toast.error(message);
     }
   }
