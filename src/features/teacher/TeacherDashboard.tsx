@@ -161,12 +161,13 @@ export default function TeacherDashboard() {
   const handleOpenAttendance = async (sch: any, grp: any) => {
     const date = getTodayDate();
     let currentSessionId: string | null = null;
+    let openedAt: string | null = null;
 
     // Fetch existing session notes and opened_at (order by created_at desc limit 1 to avoid multi-row error)
     try {
       const { data: existingSessions } = await supabase
         .from('attendance_sessions')
-        .select('id, opened_at, notes')
+        .select('id, opened_at, saved_at, notes')
         .eq('group_id', grp.id)
         .eq('session_date', date)
         .order('created_at', { ascending: false })
@@ -176,17 +177,8 @@ export default function TeacherDashboard() {
 
       if (existingSession?.id) {
         currentSessionId = existingSession.id;
-        if (existingSession.notes) {
-          setLectureNotes(existingSession.notes);
-        } else {
-          setLectureNotes('');
-        }
-
-        if (!existingSession.opened_at) {
-          await supabase.from('attendance_sessions')
-            .update({ opened_at: new Date().toISOString() })
-            .eq('id', existingSession.id);
-        }
+        openedAt = existingSession.opened_at;
+        setLectureNotes(existingSession.notes || '');
 
         // Load previously recorded attendance if any
         const { data: records } = await supabase
@@ -204,20 +196,8 @@ export default function TeacherDashboard() {
       } else {
         setLectureNotes('');
         setAttendanceMap({});
-        // Record opened_at timestamp once
-        const { data: newSess } = await supabase
-          .from('attendance_sessions')
-          .insert({
-            group_id: grp.id,
-            teacher_id: user?.id,
-            session_date: date,
-            opened_at: new Date().toISOString(),
-          })
-          .select('id')
-          .single();
-        if (newSess?.id) {
-          currentSessionId = newSess.id;
-        }
+        // NOTE: We DO NOT insert into attendance_sessions here!
+        // The lecture is only recorded when the teacher clicks "حفظ الكشف وتقرير المحاضرة".
       }
     } catch (e) {
       // Non-blocking
@@ -229,6 +209,7 @@ export default function TeacherDashboard() {
       groupId: grp.id,
       groupName: grp.name,
       date,
+      openedAt: openedAt || new Date().toISOString(),
     });
     setSelectedGroup(grp);
   };
@@ -273,7 +254,7 @@ export default function TeacherDashboard() {
             group_id: activeSession.groupId,
             teacher_id: user?.id,
             session_date: activeSession.date,
-            opened_at: savedAt,
+            opened_at: activeSession.openedAt || savedAt,
             saved_at: savedAt,
             notes: currentNotes,
           })
@@ -301,6 +282,10 @@ export default function TeacherDashboard() {
       setActiveSession(null);
       queryClient.invalidateQueries({ queryKey: ['admin-attendance'] });
       queryClient.invalidateQueries({ queryKey: ['monitoring-sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-lecture-monitoring'] });
+      queryClient.invalidateQueries({ queryKey: ['teacher-qr-lectures'] });
+      queryClient.invalidateQueries({ queryKey: ['teacher-lectures-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['report-teacher-qr'] });
     } catch (err: any) {
       toast.error(err.message || 'فشل حفظ الكشف');
     } finally {
@@ -934,6 +919,12 @@ export default function TeacherDashboard() {
         groupId={selectedGroup?.id || ''}
         sessionDate={activeSession?.date || getTodayDate()}
         sessionId={activeSession?.sessionId}
+        onScanSuccess={(scannedStudentId) => {
+          setAttendanceMap((prev) => ({ ...prev, [scannedStudentId]: 'present' }));
+        }}
+        onSessionCreated={(sessId) => {
+          setActiveSession((prev: any) => prev ? ({ ...prev, sessionId: sessId }) : prev);
+        }}
       />
     </AppShell>
   );

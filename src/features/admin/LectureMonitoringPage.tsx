@@ -99,6 +99,7 @@ export default function LectureMonitoringPage() {
             profiles:student_id(id, full_name, avatar_url, phone)
           )
         `)
+        .not('saved_at', 'is', null)
         .order('session_date', { ascending: false })
         .order('opened_at', { ascending: false });
 
@@ -108,7 +109,7 @@ export default function LectureMonitoringPage() {
 
       const { data, error } = await query;
       if (error) throw error;
-      return (data || []) as any[];
+      return (data || []).filter((s: any) => Boolean(s.saved_at)) as any[];
     },
     refetchInterval: 15000,
   });

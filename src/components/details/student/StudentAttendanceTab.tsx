@@ -8,11 +8,11 @@ export function StudentAttendanceTab({ studentId }: { studentId: string }) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('attendance_records')
-        .select('id, status, created_at, attendance_sessions(id, groups(name))')
+        .select('id, status, created_at, attendance_sessions(id, saved_at, groups(name))')
         .eq('student_id', studentId)
         .order('created_at', { ascending: false });
       if (error) throw error;
-      return data || [];
+      return (data || []).filter((r: any) => Boolean(r.attendance_sessions?.saved_at));
     }
   });
 

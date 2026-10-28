@@ -186,22 +186,25 @@ function TeacherDetailDrawer({
       const { data, error } = await supabase
         .from('attendance_sessions')
         .select('id, group_id, session_date, notes, opened_at, saved_at, groups(id, name, session_price, subjects(name))')
+        .not('saved_at', 'is', null)
         .eq('teacher_id', teacher.id)
         .order('session_date', { ascending: false });
       if (error) throw error;
-      return (data || []) as any[];
+      return (data || []).filter((l: any) => Boolean(l.saved_at)) as any[];
     },
   });
 
   const lectures = useMemo(() => {
     const seen = new Set<string>();
-    return (rawLectures as any[]).filter((l: any) => {
-      const gid = l.group_id || l.groups?.id || 'group';
-      const key = `${gid}_${l.session_date}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+    return (rawLectures as any[])
+      .filter((l: any) => Boolean(l.saved_at))
+      .filter((l: any) => {
+        const gid = l.group_id || l.groups?.id || 'group';
+        const key = `${gid}_${l.session_date}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
   }, [rawLectures]);
 
   const uniqueStudents = Array.from(

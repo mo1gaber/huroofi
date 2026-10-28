@@ -141,6 +141,7 @@ export default function TeacherReportModal({
       let query = supabase
         .from('attendance_sessions')
         .select('id, group_id, session_date, notes, opened_at, saved_at, groups(id, name, is_online, session_price, subjects(name))')
+        .not('saved_at', 'is', null)
         .eq('teacher_id', teacher.id)
         .order('session_date', { ascending: false });
 
@@ -150,7 +151,7 @@ export default function TeacherReportModal({
 
       const { data, error } = await query;
       if (error) throw error;
-      return (data || []) as any[];
+      return (data || []).filter((s: any) => Boolean(s.saved_at)) as any[];
     },
     enabled: isOpen && !!teacher?.id && (mode === 'salary' || mode === 'combined'),
   });
@@ -189,13 +190,15 @@ export default function TeacherReportModal({
   // Deduplicate QR sessions by (group_id, session_date) so duplicate saves never overcount
   const uniqueQrLectures = useMemo(() => {
     const seen = new Set<string>();
-    return qrLectures.filter((lec: any) => {
-      const gid = lec.group_id || lec.groups?.id || 'group';
-      const key = `${gid}_${lec.session_date}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
+    return qrLectures
+      .filter((lec: any) => Boolean(lec.saved_at))
+      .filter((lec: any) => {
+        const gid = lec.group_id || lec.groups?.id || 'group';
+        const key = `${gid}_${lec.session_date}`;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
   }, [qrLectures]);
 
   // Calculations

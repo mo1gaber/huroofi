@@ -20,10 +20,10 @@ export default function StudentAttendancePage() {
       if (!user) return [];
       const { data, error } = await supabase
         .from('attendance_records')
-        .select('*, attendance_sessions(session_date, groups(name))')
+        .select('*, attendance_sessions(session_date, saved_at, groups(name))')
         .eq('student_id', user.id);
       if (error) throw error;
-      return (data as any[]) || [];
+      return ((data as any[]) || []).filter((r: any) => Boolean(r.attendance_sessions?.saved_at));
     },
     enabled: !!user,
   });

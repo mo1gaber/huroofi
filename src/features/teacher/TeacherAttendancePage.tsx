@@ -122,6 +122,10 @@ export default function TeacherAttendancePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-attendance'] });
       queryClient.invalidateQueries({ queryKey: ['monitoring-sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-lecture-monitoring'] });
+      queryClient.invalidateQueries({ queryKey: ['teacher-qr-lectures'] });
+      queryClient.invalidateQueries({ queryKey: ['teacher-lectures-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['report-teacher-qr'] });
       toast.success('✅ تم حفظ كشف الغياب وتقرير المحاضرة بنجاح!');
     },
     onError: (err: any) => {

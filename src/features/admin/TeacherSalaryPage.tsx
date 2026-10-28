@@ -191,12 +191,13 @@ export default function TeacherSalaryPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('attendance_sessions')
-        .select('id, group_id, teacher_id, session_date, notes, groups(id, name, is_online, session_price, subjects(name))')
+        .select('id, group_id, teacher_id, session_date, saved_at, notes, groups(id, name, is_online, session_price, subjects(name))')
+        .not('saved_at', 'is', null)
         .gte('session_date', monthStart)
         .lte('session_date', monthEnd)
         .order('session_date', { ascending: false });
       if (error) throw error;
-      return (data || []) as any[];
+      return (data || []).filter((l: any) => Boolean(l.saved_at)) as any[];
     },
   });
 
@@ -205,7 +206,7 @@ export default function TeacherSalaryPage() {
   // ── Build teacher summaries ──────────────────────────────────────────────────
   const teacherSummaries = teachers.map((t: any) => {
     const manual = manualLectures.filter((l: any) => l.teacher_id === t.id);
-    const rawQr = qrLectures.filter((l: any) => l.teacher_id === t.id);
+    const rawQr = qrLectures.filter((l: any) => l.teacher_id === t.id && Boolean(l.saved_at));
 
     // Deduplicate QR sessions by (group_id, session_date) so duplicate saves never overcount
     const seenQr = new Set<string>();

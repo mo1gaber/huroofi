@@ -14,6 +14,7 @@ interface QrScannerModalProps {
   sessionDate: string;
   sessionId?: string;
   onScanSuccess?: (studentId: string, studentName: string) => void;
+  onSessionCreated?: (sessionId: string) => void;
 }
 
 type ScanState = 'idle' | 'requesting' | 'scanning' | 'success' | 'error' | 'no_permission';
@@ -39,7 +40,7 @@ function playSuccessBeep() {
   }
 }
 
-export function QrScannerModal({ open, onClose, groupId, sessionDate, sessionId, onScanSuccess }: QrScannerModalProps) {
+export function QrScannerModal({ open, onClose, groupId, sessionDate, sessionId, onScanSuccess, onSessionCreated }: QrScannerModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const readerRef = useRef<BrowserMultiFormatReader | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -132,15 +133,23 @@ export function QrScannerModal({ open, onClose, groupId, sessionDate, sessionId,
 
         if (existingSessions && existingSessions.length > 0) {
           targetSessionId = existingSessions[0].id;
+          onSessionCreated?.(existingSessions[0].id);
         } else {
           const { data: { user } } = await supabase.auth.getUser();
           const { data: newSession, error: createError } = await supabase
             .from('attendance_sessions')
-            .insert({ group_id: groupId, session_date: sessionDate, teacher_id: user?.id })
+            .insert({
+              group_id: groupId,
+              session_date: sessionDate,
+              teacher_id: user?.id,
+              opened_at: new Date().toISOString(),
+              saved_at: null,
+            })
             .select('id')
             .single();
           if (createError) throw createError;
           targetSessionId = newSession.id;
+          onSessionCreated?.(newSession.id);
         }
         currentSessionIdRef.current = targetSessionId;
       }
