@@ -46,9 +46,9 @@ export default function SchedulesPage() {
   const { data: groups = [] } = useQuery({
     queryKey: ['groups-select'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('groups').select('id, name');
+      const { data, error } = await supabase.from('groups').select('id, name, is_archived');
       if (error) throw error;
-      return (data as Group[]) || [];
+      return ((data as any[]) || []).filter((g: any) => !g.is_archived) as Group[];
     },
   });
 

@@ -80,6 +80,7 @@ export interface Group {
   is_active: boolean;
   is_online?: boolean;
   session_price?: number;
+  is_archived?: boolean;
   created_by?: string | null;
   created_at: string;
   updated_at: string;

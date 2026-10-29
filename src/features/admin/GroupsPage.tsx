@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Plus, Users, Trash2, Eye, Edit2, Globe, Building2 } from 'lucide-react';
+import { Plus, Users, Trash2, Eye, Edit2, Globe, Building2, Archive, ArchiveRestore, AlertTriangle } from 'lucide-react';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { Input, Select } from '../../components/ui/Input';
@@ -18,7 +18,10 @@ export default function GroupsPage() {
   const [isOpen, setIsOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<Group | null>(null);
   const [deletingGroup, setDeletingGroup] = useState<Group | null>(null);
+  const [archivingGroup, setArchivingGroup] = useState<Group | null>(null);
+  const [unarchivingGroup, setUnarchivingGroup] = useState<Group | null>(null);
   const [selectedDetailGroup, setSelectedDetailGroup] = useState<Group | null>(null);
+  const [activeTab, setActiveTab] = useState<'active' | 'archived'>('active');
 
   // Create form state
   const [name, setName] = useState('');
@@ -81,6 +84,10 @@ export default function GroupsPage() {
   const safeTeachers = teachers ?? [];
   const safeGroups = groups ?? [];
 
+  const activeGroups = safeGroups.filter((g: any) => !g.is_archived);
+  const archivedGroups = safeGroups.filter((g: any) => Boolean(g.is_archived));
+  const displayedGroups = activeTab === 'active' ? activeGroups : archivedGroups;
+
   const createMutation = useMutation({
     mutationFn: async () => {
       const { data, error } = await supabase.from('groups').insert([
@@ -142,18 +149,56 @@ export default function GroupsPage() {
     },
   });
 
+  // Safe delete with session protection
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
+      // 1. Check if group has past attendance sessions
+      const { count, error: countErr } = await supabase
+        .from('attendance_sessions')
+        .select('*', { count: 'exact', head: true })
+        .eq('group_id', id);
+      if (countErr) throw countErr;
+
+      if (count && count > 0) {
+        throw new Error(`⚠️ لا يمكن حذف هذه المجموعة نهائياً لأن لديها (${count}) محاضرة سابقة مسجلة ومحسوبة في رواتب المدرسين! لحماية المحاضرات والرواتب، يرجى استخدام ميزة «أرشفة المجموعة» بدلاً من الحذف.`);
+      }
+
       const { error } = await supabase.from('groups').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-groups'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-groups-list'] });
+      queryClient.invalidateQueries({ queryKey: ['teacher-assigned-groups'] });
       toast.success('تم حذف المجموعة');
       setDeletingGroup(null);
     },
     onError: (err: any) => {
-      toast.error(err.message || 'فشل حذف المجموعة');
+      toast.error(err.message || 'فشل حذف المجموعة', { duration: 6000 });
+    },
+  });
+
+  // Archive / Unarchive mutation
+  const toggleArchiveMutation = useMutation({
+    mutationFn: async ({ id, isArchived }: { id: string; isArchived: boolean }) => {
+      const { error } = await supabase.from('groups').update({ is_archived: isArchived }).eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: (_, vars) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-groups'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-groups-list'] });
+      queryClient.invalidateQueries({ queryKey: ['teacher-assigned-groups'] });
+      queryClient.invalidateQueries({ queryKey: ['groups-select'] });
+      toast.success(vars.isArchived ? 'تم أرشفة المجموعة بنجاح 📁' : 'تم استعادة المجموعة وتنشيطها بنجاح 🚀');
+      setArchivingGroup(null);
+      setUnarchivingGroup(null);
+    },
+    onError: (err: any) => {
+      if (err.message?.includes('is_archived')) {
+        toast.error('يرجى تنفيذ سكريبت add_groups_archive.sql في Supabase أولاً لإضافة خاصية الأرشفة');
+      } else {
+        toast.error(err.message || 'فشل تغيير حالة الأرشفة');
+      }
     },
   });
 
@@ -195,85 +240,185 @@ export default function GroupsPage() {
           </Button>
         </div>
 
+        {/* Tabs: Active vs Archived */}
+        <div className="flex items-center gap-2 border-b border-gray-800 pb-3">
+          <button
+            onClick={() => setActiveTab('active')}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${
+              activeTab === 'active'
+                ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
+                : 'bg-gray-800/60 text-gray-400 hover:text-gray-200 hover:bg-gray-800'
+            }`}
+          >
+            <Users className="h-4 w-4" />
+            <span>المجموعات النشطة</span>
+            <span className="bg-black/30 text-xs px-2 py-0.5 rounded-full font-mono">
+              {activeGroups.length}
+            </span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('archived')}
+            className={`px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${
+              activeTab === 'archived'
+                ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
+                : 'bg-gray-800/60 text-gray-400 hover:text-gray-200 hover:bg-gray-800'
+            }`}
+          >
+            <Archive className="h-4 w-4" />
+            <span>المجموعات المؤرشفة</span>
+            <span className="bg-black/30 text-xs px-2 py-0.5 rounded-full font-mono">
+              {archivedGroups.length}
+            </span>
+          </button>
+        </div>
+
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {[...Array(3)].map((_, i) => <CardSkeleton key={i} />)}
           </div>
-        ) : safeGroups.length === 0 ? (
-          <p className="text-gray-500 text-center py-12">لا توجد مجموعات بعد.</p>
+        ) : displayedGroups.length === 0 ? (
+          <div className="text-center py-12 bg-gray-900/40 rounded-2xl border border-gray-800 p-8">
+            {activeTab === 'active' ? (
+              <>
+                <Users className="h-12 w-12 text-gray-600 mx-auto mb-3" />
+                <p className="text-base font-semibold text-gray-300">لا توجد مجموعات نشطة حالياً</p>
+                <p className="text-xs text-gray-500 mt-1">اضغط على زر «إنشاء مجموعة جديدة» للبدء.</p>
+              </>
+            ) : (
+              <>
+                <Archive className="h-12 w-12 text-gray-600 mx-auto mb-3" />
+                <p className="text-base font-semibold text-gray-300">لا توجد مجموعات مؤرشفة</p>
+                <p className="text-xs text-gray-500 mt-1">المجموعات المنتهية أو غير المستخدمة التي تقوم بأرشفتها ستظهر هنا لحماية محاضراتها وسجلات الرواتب.</p>
+              </>
+            )}
+          </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {safeGroups.map((group) => (
-              <Card
-                key={group.id}
-                hover
-                className="cursor-pointer flex flex-col justify-between border-gray-800 hover:border-indigo-500/40 transition-all"
-                onClick={() => setSelectedDetailGroup(group)}
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <Badge variant="purple" size="sm">{group.classes?.name || 'الصف'}</Badge>
-                      {group.is_online ? (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded-full">
-                          <Globe className="h-3 w-3" /> أونلاين
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-                          <Building2 className="h-3 w-3" /> سنتر
-                        </span>
-                      )}
+            {displayedGroups.map((group) => {
+              const isArchived = Boolean(group.is_archived);
+
+              return (
+                <Card
+                  key={group.id}
+                  hover
+                  className={`cursor-pointer flex flex-col justify-between transition-all ${
+                    isArchived
+                      ? 'border-amber-900/40 bg-gray-950/80 opacity-90 hover:border-amber-500/50'
+                      : 'border-gray-800 hover:border-indigo-500/40'
+                  }`}
+                  onClick={() => setSelectedDetailGroup(group)}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <Badge variant={isArchived ? 'warning' : 'purple'} size="sm">
+                          {group.classes?.name || 'الصف'}
+                        </Badge>
+                        {isArchived && (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 bg-amber-950/80 border border-amber-500/40 px-2 py-0.5 rounded-full font-mono">
+                            <Archive className="h-3 w-3" /> مؤرشفة
+                          </span>
+                        )}
+                        {group.is_online ? (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded-full">
+                            <Globe className="h-3 w-3" /> أونلاين
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-300 bg-emerald-950/60 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                            <Building2 className="h-3 w-3" /> سنتر
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
+                        {!isArchived ? (
+                          <>
+                            <button 
+                              onClick={() => openEditModal(group)} 
+                              className="p-1.5 text-gray-400 hover:text-indigo-400 hover:bg-gray-800 rounded-lg transition-colors"
+                              title="تعديل اسم ونوع المجموعة"
+                            >
+                              <Edit2 className="h-4 w-4" />
+                            </button>
+                            <button 
+                              onClick={() => setSelectedDetailGroup(group)} 
+                              className="p-1.5 text-gray-400 hover:text-indigo-400 hover:bg-gray-800 rounded-lg transition-colors"
+                              title="عرض الطلاب والتفاصيل"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                            <button 
+                              onClick={() => setArchivingGroup(group)} 
+                              className="p-1.5 text-gray-400 hover:text-amber-400 hover:bg-gray-800 rounded-lg transition-colors"
+                              title="أرشفة المجموعة (حماية المحاضرات والرواتب وإخفاء الجروب من المواعيد النشطة)"
+                            >
+                              <Archive className="h-4 w-4" />
+                            </button>
+                            <button 
+                              onClick={() => setDeletingGroup(group)} 
+                              className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded-lg transition-colors"
+                              title="حذف المجموعة"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
+                        ) : (
+                          <>
+                            <button 
+                              onClick={() => setSelectedDetailGroup(group)} 
+                              className="p-1.5 text-gray-400 hover:text-indigo-400 hover:bg-gray-800 rounded-lg transition-colors"
+                              title="عرض الطلاب والتفاصيل"
+                            >
+                              <Eye className="h-4 w-4" />
+                            </button>
+                            <button 
+                              onClick={() => setUnarchivingGroup(group)} 
+                              className="p-1.5 text-amber-400 hover:text-emerald-400 hover:bg-gray-800 rounded-lg transition-colors"
+                              title="استعادة وتنشيط المجموعة"
+                            >
+                              <ArchiveRestore className="h-4 w-4" />
+                            </button>
+                            <button 
+                              onClick={() => setDeletingGroup(group)} 
+                              className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded-lg transition-colors"
+                              title="حذف المجموعة"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-                      <button 
-                        onClick={() => openEditModal(group)} 
-                        className="p-1.5 text-gray-400 hover:text-indigo-400 hover:bg-gray-800 rounded-lg transition-colors"
-                        title="تعديل اسم ونوع المجموعة"
+
+                    <h3 className="font-bold text-lg text-gray-100 mt-2.5">{group.name}</h3>
+                    <div className="flex items-center justify-between mt-2 gap-2 flex-wrap">
+                      <p className="text-xs text-gray-400">المادة: {group.subjects?.name || 'عام'}</p>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          openEditModal(group);
+                        }}
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 bg-amber-950/60 border border-amber-500/30 px-2.5 py-1 rounded-lg hover:border-amber-400 hover:bg-amber-950/90 transition-all font-mono"
+                        title="اضغط لتعديل سعر الحصة"
                       >
-                        <Edit2 className="h-4 w-4" />
-                      </button>
-                      <button 
-                        onClick={() => setSelectedDetailGroup(group)} 
-                        className="p-1.5 text-gray-400 hover:text-indigo-400 hover:bg-gray-800 rounded-lg transition-colors"
-                        title="عرض الطلاب والتفاصيل"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </button>
-                      <button 
-                        onClick={() => setDeletingGroup(group)} 
-                        className="p-1.5 text-gray-400 hover:text-red-400 hover:bg-gray-800 rounded-lg transition-colors"
-                        title="حذف المجموعة"
-                      >
-                        <Trash2 className="h-4 w-4" />
+                        <span>💰 {group.session_price ?? 100} ج / حصة</span>
+                        <Edit2 className="h-3 w-3 opacity-60" />
                       </button>
                     </div>
                   </div>
-                  <h3 className="font-bold text-lg text-gray-100 mt-2.5">{group.name}</h3>
-                  <div className="flex items-center justify-between mt-2 gap-2 flex-wrap">
-                    <p className="text-xs text-gray-400">المادة: {group.subjects?.name || 'عام'}</p>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        openEditModal(group);
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 bg-amber-950/60 border border-amber-500/30 px-2.5 py-1 rounded-lg hover:border-amber-400 hover:bg-amber-950/90 transition-all font-mono"
-                      title="اضغط لتعديل سعر الحصة"
-                    >
-                      <span>💰 {group.session_price ?? 100} ج / حصة</span>
-                      <Edit2 className="h-3 w-3 opacity-60" />
-                    </button>
+
+                  <div className="mt-4 pt-3 border-t border-gray-800 flex items-center justify-between text-xs text-gray-400">
+                    <span className="flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5 text-indigo-400" />
+                      كشف الطلاب المسجلين
+                    </span>
+                    <span className="font-mono text-gray-500">عام {group.academic_year}</span>
                   </div>
-                </div>
-                <div className="mt-4 pt-3 border-t border-gray-800 flex items-center justify-between text-xs text-gray-400">
-                  <span className="flex items-center gap-1">
-                    <Users className="h-3.5 w-3.5 text-indigo-400" />
-                    كشف الطلاب المسجلين
-                  </span>
-                  <span className="font-mono text-gray-500">عام {group.academic_year}</span>
-                </div>
-              </Card>
-            ))}
+                </Card>
+              );
+            })}
           </div>
         )}
 
@@ -467,10 +612,34 @@ export default function GroupsPage() {
           onClose={() => setDeletingGroup(null)}
           onConfirm={() => deletingGroup && deleteMutation.mutate(deletingGroup.id)}
           title="حذف المجموعة"
-          message={`هل أنت متأكد من حذف مجموعة "${deletingGroup?.name}"؟ سيتم حذف جميع بياناتها.`}
+          message={`هل أنت متأكد من حذف مجموعة "${deletingGroup?.name}"؟ ملاحظة: إذا كان للمجموعة محاضرات سابقة، لن يتم حذفها لحماية الرواتب وسيُطلب منك أرشفتها بدلاً من ذلك.`}
           confirmLabel="نعم، حذف المجموعة"
           confirmVariant="danger"
           loading={deleteMutation.isPending}
+        />
+
+        {/* Modal: Confirm Archive */}
+        <ConfirmModal
+          open={!!archivingGroup}
+          onClose={() => setArchivingGroup(null)}
+          onConfirm={() => archivingGroup && toggleArchiveMutation.mutate({ id: archivingGroup.id, isArchived: true })}
+          title="أرشفة المجموعة"
+          message={`هل أنت متأكد من أرشفة مجموعة "${archivingGroup?.name}"؟ ستختفي المجموعة من المجموعات النشطة ومن جداول الحصص الجديدة، مع الحفاظ الكامل على كافة المحاضرات وسجلات الحضور والرواتب السابقة بنسبة 100% دون أن يتأثر أي حساب.`}
+          confirmLabel="نعم، أرشفة المجموعة 📁"
+          confirmVariant="primary"
+          loading={toggleArchiveMutation.isPending}
+        />
+
+        {/* Modal: Confirm Unarchive */}
+        <ConfirmModal
+          open={!!unarchivingGroup}
+          onClose={() => setUnarchivingGroup(null)}
+          onConfirm={() => unarchivingGroup && toggleArchiveMutation.mutate({ id: unarchivingGroup.id, isArchived: false })}
+          title="استعادة وتنشيط المجموعة"
+          message={`هل تريد استعادة مجموعة "${unarchivingGroup?.name}" وإعادتها إلى قائمة المجموعات النشطة وجدول الحصص؟`}
+          confirmLabel="استعادة وتنشيط 🚀"
+          confirmVariant="primary"
+          loading={toggleArchiveMutation.isPending}
         />
       </div>
     </AppShell>

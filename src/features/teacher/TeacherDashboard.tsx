@@ -65,7 +65,7 @@ export default function TeacherDashboard() {
         .select('*, groups(*, classes(name), subjects(name))')
         .eq('teacher_id', user.id);
       if (error) throw error;
-      return (data?.map((d) => d.groups) || []).filter(Boolean) as any[];
+      return (data?.map((d) => d.groups) || []).filter((g: any) => g && !g.is_archived) as any[];
     },
     enabled: !!user?.id,
   });

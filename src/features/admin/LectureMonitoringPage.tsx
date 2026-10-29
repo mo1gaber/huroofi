@@ -65,7 +65,7 @@ export default function LectureMonitoringPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('groups')
-        .select('id, name, is_online')
+        .select('id, name, is_online, is_archived')
         .order('name');
       if (error) throw error;
       return (data || []) as any[];
@@ -308,7 +308,7 @@ export default function LectureMonitoringPage() {
                 { value: '', label: 'جميع المجموعات' },
                 ...groups.map((g: any) => ({ 
                   value: g.id, 
-                  label: `${g.name} ${g.is_online ? '(أونلاين 🌐)' : '(سنتر 🏫)'}` 
+                  label: `${g.name} ${g.is_online ? '(أونلاين 🌐)' : '(سنتر 🏫)'}${g.is_archived ? ' [مؤرشفة 📁]' : ''}` 
                 }))
               ]}
               value={selectedGroupId}
