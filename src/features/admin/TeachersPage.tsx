@@ -117,16 +117,46 @@ export default function TeachersPage() {
 
   const deleteTeacherMutation = useMutation({
     mutationFn: async (id: string) => {
+      // 1. Safety check: Verify if teacher has attendance sessions
+      const { count: sessionsCount, error: sErr } = await supabase
+        .from('attendance_sessions')
+        .select('*', { count: 'exact', head: true })
+        .eq('teacher_id', id);
+      if (sErr) throw sErr;
+      if (sessionsCount && sessionsCount > 0) {
+        throw new Error(`⚠️ لا يمكن حذف المعلم لوجود ${sessionsCount} محاضرة/جلسة حضور مسجلة باسمه! لحماية البيانات وسجلات الطلاب والرواتب، تم منع الحذف.`);
+      }
+
+      // 2. Safety check: Verify if teacher has manual lectures in teacher_lecture_log
+      const { count: logsCount, error: lErr } = await supabase
+        .from('teacher_lecture_log')
+        .select('*', { count: 'exact', head: true })
+        .eq('teacher_id', id);
+      if (lErr) throw lErr;
+      if (logsCount && logsCount > 0) {
+        throw new Error(`⚠️ لا يمكن حذف المعلم لوجود ${logsCount} محاضرة مسجلة في سجل الرواتب والمحاضرات الإضافية! لحماية الحسابات، تم منع الحذف.`);
+      }
+
+      // 3. Safety check: Verify if teacher is assigned to any groups
+      const { count: groupsCount, error: gErr } = await supabase
+        .from('group_teachers')
+        .select('*', { count: 'exact', head: true })
+        .eq('teacher_id', id);
+      if (gErr) throw gErr;
+      if (groupsCount && groupsCount > 0) {
+        throw new Error(`⚠️ لا يمكن حذف المعلم لأنه مرتبط بـ ${groupsCount} مجموعة حالية! يرجى إزالة المعلم من المجموعات أولاً.`);
+      }
+
       const { error } = await supabase.from('profiles').delete().eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-teachers'] });
-      toast.success('Teacher deleted');
+      toast.success('تم حذف حساب المعلم بنجاح');
       setDeletingTeacher(null);
     },
     onError: (err: any) => {
-      toast.error(err.message || 'Failed to delete teacher');
+      toast.error(err.message || 'فشل حذف المعلم');
     },
   });
 
@@ -338,8 +368,9 @@ export default function TeachersPage() {
           open={!!deletingTeacher}
           onClose={() => setDeletingTeacher(null)}
           onConfirm={() => deletingTeacher && deleteTeacherMutation.mutate(deletingTeacher.id)}
-          title="Delete Teacher Account"
-          message={`Are you sure you want to delete ${deletingTeacher?.full_name}?`}
+          title="حذف حساب المعلم"
+          message={`هل أنت متأكد من رغبتك في حذف حساب المعلم "${deletingTeacher?.full_name}"؟ سيتم فحص النظام أولاً ومنع الحذف تلقائياً إذا كان لديه أي محاضرات أو مجموعات مسجلة لحماية البيانات.`}
+          confirmLabel="حذف المعلم"
           loading={deleteTeacherMutation.isPending}
         />
       </div>
