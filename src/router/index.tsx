@@ -1,102 +1,160 @@
+import { lazy, Suspense } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { ProtectedRoute } from './ProtectedRoute';
 import { ErrorBoundary } from '../components/ui/ErrorBoundary';
 
-// Auth Pages
-import LoginPage from '../features/auth/LoginPage';
-import ForgotPasswordPage from '../features/auth/ForgotPasswordPage';
-import ResetPasswordPage from '../features/auth/ResetPasswordPage';
+// ── Page Loader Fallback ──────────────────────────────────────────────────────
+function PageLoader() {
+  return (
+    <div
+      className="min-h-screen flex items-center justify-center"
+      style={{ backgroundColor: '#111315' }}
+    >
+      <div className="flex flex-col items-center gap-3">
+        <div
+          className="w-10 h-10 rounded-full border-2 border-t-transparent animate-spin"
+          style={{ borderColor: '#D8B66C', borderTopColor: 'transparent' }}
+        />
+        <p className="text-sm" style={{ color: '#777', fontFamily: '"Noto Serif SC", serif' }}>加载中…</p>
+      </div>
+    </div>
+  );
+}
 
-// Admin Pages
-import AdminDashboard from '../features/admin/AdminDashboard';
-import FinancialsPage from '../features/admin/FinancialsPage';
-import StudentsPage from '../features/admin/StudentsPage';
-import TeachersPage from '../features/admin/TeachersPage';
-import ClassesPage from '../features/admin/ClassesPage';
-import SubjectsPage from '../features/admin/SubjectsPage';
-import GroupsPage from '../features/admin/GroupsPage';
-import SchedulesPage from '../features/admin/SchedulesPage';
-import AttendancePage from '../features/admin/AttendancePage';
-import AssignmentsPage from '../features/admin/AssignmentsPage';
-import QuizzesPage from '../features/admin/QuizzesPage';
-import GradesPage from '../features/admin/GradesPage';
-import AnnouncementsPage from '../features/admin/AnnouncementsPage';
-import AnalyticsPage from '../features/admin/AnalyticsPage';
-import NotificationsPage from '../features/admin/NotificationsPage';
-import TeacherMonitoringPage from '../features/admin/TeacherMonitoringPage';
-import LectureMonitoringPage from '../features/admin/LectureMonitoringPage';
-import TeacherSalaryPage from '../features/admin/TeacherSalaryPage';
+function L(C: React.LazyExoticComponent<React.ComponentType>) {
+  return (
+    <Suspense fallback={<PageLoader />}>
+      <C />
+    </Suspense>
+  );
+}
 
-// Teacher Pages
-import TeacherDashboard from '../features/teacher/TeacherDashboard';
-import TeacherAttendancePage from '../features/teacher/TeacherAttendancePage';
-import TeacherNotesPage from '../features/teacher/TeacherNotesPage';
-import TeacherSchedulePage from '../features/teacher/TeacherSchedulePage';
+// ── Auth Pages ────────────────────────────────────────────────────────────────
+const LoginPage          = lazy(() => import('../features/auth/LoginPage'));
+const ForgotPasswordPage = lazy(() => import('../features/auth/ForgotPasswordPage'));
+const ResetPasswordPage  = lazy(() => import('../features/auth/ResetPasswordPage'));
+const RegisterPage       = lazy(() => import('../features/auth/RegisterPage'));
 
-// Student Pages
-import StudentDashboard from '../features/student/StudentDashboard';
-import StudentSchedulePage from '../features/student/StudentSchedulePage';
-import StudentAttendancePage from '../features/student/StudentAttendancePage';
-import StudentAssignmentsPage from '../features/student/StudentAssignmentsPage';
-import StudentQuizzesPage from '../features/student/StudentQuizzesPage';
-import StudentQuizTakePage from '../features/student/StudentQuizTakePage';
-import StudentGradesPage from '../features/student/StudentGradesPage';
-import StudentAnnouncementsPage from '../features/student/StudentAnnouncementsPage';
-import StudentNotificationsPage from '../features/student/StudentNotificationsPage';
-import StudentProfilePage from '../features/student/StudentProfilePage';
-import StudentNotesPage from '../features/student/StudentNotesPage';
+// ── Arabic Quest Admin Pages ──────────────────────────────────────────────────
+const AQAdminDashboard = lazy(() => import('../features/arabic-quest-admin/AQAdminDashboard'));
+const AQStudentsPage   = lazy(() => import('../features/arabic-quest-admin/AQStudentsPage'));
+const AQChallengesPage = lazy(() => import('../features/arabic-quest-admin/AQChallengesPage'));
+const AQCoursesPage    = lazy(() => import('../features/arabic-quest-admin/AQCoursesPage'));
 
+// ── Legacy Admin Pages ────────────────────────────────────────────────────────
+const AdminDashboard         = lazy(() => import('../features/admin/AdminDashboard'));
+const FinancialsPage         = lazy(() => import('../features/admin/FinancialsPage'));
+const StudentsPage           = lazy(() => import('../features/admin/StudentsPage'));
+const TeachersPage           = lazy(() => import('../features/admin/TeachersPage'));
+const ClassesPage            = lazy(() => import('../features/admin/ClassesPage'));
+const SubjectsPage           = lazy(() => import('../features/admin/SubjectsPage'));
+const GroupsPage             = lazy(() => import('../features/admin/GroupsPage'));
+const SchedulesPage          = lazy(() => import('../features/admin/SchedulesPage'));
+const AttendancePage         = lazy(() => import('../features/admin/AttendancePage'));
+const AssignmentsPage        = lazy(() => import('../features/admin/AssignmentsPage'));
+const QuizzesPage            = lazy(() => import('../features/admin/QuizzesPage'));
+const GradesPage             = lazy(() => import('../features/admin/GradesPage'));
+const AnnouncementsPage      = lazy(() => import('../features/admin/AnnouncementsPage'));
+const AnalyticsPage          = lazy(() => import('../features/admin/AnalyticsPage'));
+const NotificationsPage      = lazy(() => import('../features/admin/NotificationsPage'));
+const TeacherMonitoringPage  = lazy(() => import('../features/admin/TeacherMonitoringPage'));
+const LectureMonitoringPage  = lazy(() => import('../features/admin/LectureMonitoringPage'));
+const TeacherSalaryPage      = lazy(() => import('../features/admin/TeacherSalaryPage'));
+
+// ── Teacher Pages ─────────────────────────────────────────────────────────────
+const TeacherDashboard    = lazy(() => import('../features/teacher/TeacherDashboard'));
+const TeacherAttendancePage = lazy(() => import('../features/teacher/TeacherAttendancePage'));
+const TeacherNotesPage    = lazy(() => import('../features/teacher/TeacherNotesPage'));
+const TeacherSchedulePage = lazy(() => import('../features/teacher/TeacherSchedulePage'));
+
+// ── Arabic Quest Student Pages ────────────────────────────────────────────────
+const ArabicQuestDashboard = lazy(() => import('../features/student/StudentDashboard'));
+const LearnPage            = lazy(() => import('../features/learn/LearnPage'));
+const CoursePage           = lazy(() => import('../features/learn/CoursePage'));
+const LessonPage           = lazy(() => import('../features/learn/LessonPage'));
+const ChallengesPage       = lazy(() => import('../features/challenges/ChallengesPage'));
+const ProgressPage         = lazy(() => import('../features/student/ProgressPage'));
+const AQProfilePage        = lazy(() => import('../features/student/AQProfilePage'));
+
+// ── Legacy Student Pages ──────────────────────────────────────────────────────
+const StudentSchedulePage      = lazy(() => import('../features/student/StudentSchedulePage'));
+const StudentAttendancePage    = lazy(() => import('../features/student/StudentAttendancePage'));
+const StudentAssignmentsPage   = lazy(() => import('../features/student/StudentAssignmentsPage'));
+const StudentQuizzesPage       = lazy(() => import('../features/student/StudentQuizzesPage'));
+const StudentQuizTakePage      = lazy(() => import('../features/student/StudentQuizTakePage'));
+const StudentGradesPage        = lazy(() => import('../features/student/StudentGradesPage'));
+const StudentAnnouncementsPage = lazy(() => import('../features/student/StudentAnnouncementsPage'));
+const StudentNotificationsPage = lazy(() => import('../features/student/StudentNotificationsPage'));
+const StudentProfilePage       = lazy(() => import('../features/student/StudentProfilePage'));
+const StudentNotesPage         = lazy(() => import('../features/student/StudentNotesPage'));
+
+// ── Router ────────────────────────────────────────────────────────────────────
 export const router = createBrowserRouter([
-  { path: '/login', element: <LoginPage />, errorElement: <ErrorBoundary /> },
-  { path: '/forgot-password', element: <ForgotPasswordPage />, errorElement: <ErrorBoundary /> },
-  { path: '/reset-password', element: <ResetPasswordPage />, errorElement: <ErrorBoundary /> },
+  // ── Public Auth ─────────────────────────────────────────────────────────────
+  { path: '/login',           element: L(LoginPage),          errorElement: <ErrorBoundary /> },
+  { path: '/register',        element: L(RegisterPage),       errorElement: <ErrorBoundary /> },
+  { path: '/forgot-password', element: L(ForgotPasswordPage), errorElement: <ErrorBoundary /> },
+  { path: '/reset-password',  element: L(ResetPasswordPage),  errorElement: <ErrorBoundary /> },
 
-  // Admin Routes
-  { path: '/admin', element: <ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/financials', element: <ProtectedRoute allowedRoles={['admin']}><FinancialsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/students', element: <ProtectedRoute allowedRoles={['admin']}><StudentsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/teachers', element: <ProtectedRoute allowedRoles={['admin']}><TeachersPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/classes', element: <ProtectedRoute allowedRoles={['admin']}><ClassesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/subjects', element: <ProtectedRoute allowedRoles={['admin']}><SubjectsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/groups', element: <ProtectedRoute allowedRoles={['admin']}><GroupsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/schedules', element: <ProtectedRoute allowedRoles={['admin']}><SchedulesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/attendance', element: <ProtectedRoute allowedRoles={['admin']}><AttendancePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/assignments', element: <ProtectedRoute allowedRoles={['admin']}><AssignmentsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/quizzes', element: <ProtectedRoute allowedRoles={['admin']}><QuizzesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/grades', element: <ProtectedRoute allowedRoles={['admin']}><GradesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/announcements', element: <ProtectedRoute allowedRoles={['admin']}><AnnouncementsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/analytics', element: <ProtectedRoute allowedRoles={['admin']}><AnalyticsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/notifications', element: <ProtectedRoute allowedRoles={['admin']}><NotificationsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/teacher-monitoring', element: <ProtectedRoute allowedRoles={['admin']}><TeacherMonitoringPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/lecture-monitoring', element: <ProtectedRoute allowedRoles={['admin']}><LectureMonitoringPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/teacher-salary', element: <ProtectedRoute allowedRoles={['admin']}><TeacherSalaryPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/admin/profile', element: <ProtectedRoute allowedRoles={['admin']}><StudentProfilePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
+  // ── Arabic Quest Admin Routes ────────────────────────────────────────────────
+  { path: '/admin',                    element: <ProtectedRoute allowedRoles={['admin']}>{L(AQAdminDashboard)}</ProtectedRoute>,       errorElement: <ErrorBoundary /> },
+  { path: '/admin/aq-students',        element: <ProtectedRoute allowedRoles={['admin']}>{L(AQStudentsPage)}</ProtectedRoute>,         errorElement: <ErrorBoundary /> },
+  { path: '/admin/aq-challenges',      element: <ProtectedRoute allowedRoles={['admin']}>{L(AQChallengesPage)}</ProtectedRoute>,       errorElement: <ErrorBoundary /> },
+  { path: '/admin/aq-courses',         element: <ProtectedRoute allowedRoles={['admin']}>{L(AQCoursesPage)}</ProtectedRoute>,          errorElement: <ErrorBoundary /> },
 
-  // Teacher Routes
-  { path: '/teacher', element: <ProtectedRoute allowedRoles={['teacher']}><TeacherDashboard /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/teacher/schedule', element: <ProtectedRoute allowedRoles={['teacher']}><TeacherSchedulePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/teacher/groups', element: <ProtectedRoute allowedRoles={['teacher']}><GroupsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/teacher/attendance', element: <Navigate to="/teacher" replace /> },
-  { path: '/teacher/assignments', element: <ProtectedRoute allowedRoles={['teacher']}><AssignmentsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/teacher/notes', element: <ProtectedRoute allowedRoles={['teacher']}><TeacherNotesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/teacher/quizzes', element: <ProtectedRoute allowedRoles={['teacher']}><QuizzesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/teacher/grades', element: <ProtectedRoute allowedRoles={['teacher']}><GradesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/teacher/announcements', element: <ProtectedRoute allowedRoles={['teacher']}><AnnouncementsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/teacher/profile', element: <ProtectedRoute allowedRoles={['teacher']}><StudentProfilePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
+  // ── Legacy Admin Routes (preserved) ─────────────────────────────────────────
+  { path: '/admin/financials',         element: <ProtectedRoute allowedRoles={['admin']}>{L(FinancialsPage)}</ProtectedRoute>,         errorElement: <ErrorBoundary /> },
+  { path: '/admin/students',           element: <ProtectedRoute allowedRoles={['admin']}>{L(StudentsPage)}</ProtectedRoute>,           errorElement: <ErrorBoundary /> },
+  { path: '/admin/teachers',           element: <ProtectedRoute allowedRoles={['admin']}>{L(TeachersPage)}</ProtectedRoute>,           errorElement: <ErrorBoundary /> },
+  { path: '/admin/classes',            element: <ProtectedRoute allowedRoles={['admin']}>{L(ClassesPage)}</ProtectedRoute>,            errorElement: <ErrorBoundary /> },
+  { path: '/admin/subjects',           element: <ProtectedRoute allowedRoles={['admin']}>{L(SubjectsPage)}</ProtectedRoute>,           errorElement: <ErrorBoundary /> },
+  { path: '/admin/groups',             element: <ProtectedRoute allowedRoles={['admin']}>{L(GroupsPage)}</ProtectedRoute>,             errorElement: <ErrorBoundary /> },
+  { path: '/admin/schedules',          element: <ProtectedRoute allowedRoles={['admin']}>{L(SchedulesPage)}</ProtectedRoute>,          errorElement: <ErrorBoundary /> },
+  { path: '/admin/attendance',         element: <ProtectedRoute allowedRoles={['admin']}>{L(AttendancePage)}</ProtectedRoute>,         errorElement: <ErrorBoundary /> },
+  { path: '/admin/assignments',        element: <ProtectedRoute allowedRoles={['admin']}>{L(AssignmentsPage)}</ProtectedRoute>,        errorElement: <ErrorBoundary /> },
+  { path: '/admin/quizzes',            element: <ProtectedRoute allowedRoles={['admin']}>{L(QuizzesPage)}</ProtectedRoute>,            errorElement: <ErrorBoundary /> },
+  { path: '/admin/grades',             element: <ProtectedRoute allowedRoles={['admin']}>{L(GradesPage)}</ProtectedRoute>,             errorElement: <ErrorBoundary /> },
+  { path: '/admin/announcements',      element: <ProtectedRoute allowedRoles={['admin']}>{L(AnnouncementsPage)}</ProtectedRoute>,      errorElement: <ErrorBoundary /> },
+  { path: '/admin/analytics',          element: <ProtectedRoute allowedRoles={['admin']}>{L(AnalyticsPage)}</ProtectedRoute>,          errorElement: <ErrorBoundary /> },
+  { path: '/admin/notifications',      element: <ProtectedRoute allowedRoles={['admin']}>{L(NotificationsPage)}</ProtectedRoute>,      errorElement: <ErrorBoundary /> },
+  { path: '/admin/teacher-monitoring', element: <ProtectedRoute allowedRoles={['admin']}>{L(TeacherMonitoringPage)}</ProtectedRoute>,  errorElement: <ErrorBoundary /> },
+  { path: '/admin/lecture-monitoring', element: <ProtectedRoute allowedRoles={['admin']}>{L(LectureMonitoringPage)}</ProtectedRoute>,  errorElement: <ErrorBoundary /> },
+  { path: '/admin/teacher-salary',     element: <ProtectedRoute allowedRoles={['admin']}>{L(TeacherSalaryPage)}</ProtectedRoute>,      errorElement: <ErrorBoundary /> },
+  { path: '/admin/profile',            element: <ProtectedRoute allowedRoles={['admin']}>{L(StudentProfilePage)}</ProtectedRoute>,     errorElement: <ErrorBoundary /> },
 
-  // Student Routes
-  { path: '/student', element: <ProtectedRoute allowedRoles={['student']}><StudentDashboard /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/student/schedule', element: <ProtectedRoute allowedRoles={['student']}><StudentSchedulePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/student/attendance', element: <ProtectedRoute allowedRoles={['student']}><StudentAttendancePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/student/notes', element: <ProtectedRoute allowedRoles={['student']}><StudentNotesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/student/assignments', element: <ProtectedRoute allowedRoles={['student']}><StudentAssignmentsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/student/quizzes', element: <ProtectedRoute allowedRoles={['student']}><StudentQuizzesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/student/quiz/:quizId', element: <ProtectedRoute allowedRoles={['student']}><StudentQuizTakePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/student/grades', element: <ProtectedRoute allowedRoles={['student']}><StudentGradesPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/student/announcements', element: <ProtectedRoute allowedRoles={['student']}><StudentAnnouncementsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/student/notifications', element: <ProtectedRoute allowedRoles={['student']}><StudentNotificationsPage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
-  { path: '/student/profile', element: <ProtectedRoute allowedRoles={['student']}><StudentProfilePage /></ProtectedRoute>, errorElement: <ErrorBoundary /> },
+  // ── Teacher Routes ───────────────────────────────────────────────────────────
+  { path: '/teacher',              element: <ProtectedRoute allowedRoles={['teacher']}>{L(TeacherDashboard)}</ProtectedRoute>,      errorElement: <ErrorBoundary /> },
+  { path: '/teacher/schedule',     element: <ProtectedRoute allowedRoles={['teacher']}>{L(TeacherSchedulePage)}</ProtectedRoute>,   errorElement: <ErrorBoundary /> },
+  { path: '/teacher/groups',       element: <ProtectedRoute allowedRoles={['teacher']}>{L(GroupsPage)}</ProtectedRoute>,            errorElement: <ErrorBoundary /> },
+  { path: '/teacher/attendance',   element: <Navigate to="/teacher" replace /> },
+  { path: '/teacher/assignments',  element: <ProtectedRoute allowedRoles={['teacher']}>{L(AssignmentsPage)}</ProtectedRoute>,      errorElement: <ErrorBoundary /> },
+  { path: '/teacher/notes',        element: <ProtectedRoute allowedRoles={['teacher']}>{L(TeacherNotesPage)}</ProtectedRoute>,     errorElement: <ErrorBoundary /> },
+  { path: '/teacher/quizzes',      element: <ProtectedRoute allowedRoles={['teacher']}>{L(QuizzesPage)}</ProtectedRoute>,          errorElement: <ErrorBoundary /> },
+  { path: '/teacher/grades',       element: <ProtectedRoute allowedRoles={['teacher']}>{L(GradesPage)}</ProtectedRoute>,           errorElement: <ErrorBoundary /> },
+  { path: '/teacher/announcements',element: <ProtectedRoute allowedRoles={['teacher']}>{L(AnnouncementsPage)}</ProtectedRoute>,    errorElement: <ErrorBoundary /> },
+  { path: '/teacher/profile',      element: <ProtectedRoute allowedRoles={['teacher']}>{L(StudentProfilePage)}</ProtectedRoute>,   errorElement: <ErrorBoundary /> },
 
-  // Default redirect
+  // ── Arabic Quest Student Routes ──────────────────────────────────────────────
+  { path: '/student',                   element: <ProtectedRoute allowedRoles={['student']}>{L(ArabicQuestDashboard)}</ProtectedRoute>,  errorElement: <ErrorBoundary /> },
+  { path: '/student/learn',             element: <ProtectedRoute allowedRoles={['student']}>{L(LearnPage)}</ProtectedRoute>,             errorElement: <ErrorBoundary /> },
+  { path: '/student/learn/:courseId',   element: <ProtectedRoute allowedRoles={['student']}>{L(CoursePage)}</ProtectedRoute>,            errorElement: <ErrorBoundary /> },
+  { path: '/student/lesson/:lessonId',  element: <ProtectedRoute allowedRoles={['student']}>{L(LessonPage)}</ProtectedRoute>,            errorElement: <ErrorBoundary /> },
+  { path: '/student/challenges',        element: <ProtectedRoute allowedRoles={['student']}>{L(ChallengesPage)}</ProtectedRoute>,        errorElement: <ErrorBoundary /> },
+  { path: '/student/progress',          element: <ProtectedRoute allowedRoles={['student']}>{L(ProgressPage)}</ProtectedRoute>,          errorElement: <ErrorBoundary /> },
+  { path: '/student/profile',           element: <ProtectedRoute allowedRoles={['student']}>{L(AQProfilePage)}</ProtectedRoute>,         errorElement: <ErrorBoundary /> },
+
+  // ── Legacy Student Routes (preserved) ────────────────────────────────────────
+  { path: '/student/schedule',          element: <ProtectedRoute allowedRoles={['student']}>{L(StudentSchedulePage)}</ProtectedRoute>,      errorElement: <ErrorBoundary /> },
+  { path: '/student/attendance',        element: <ProtectedRoute allowedRoles={['student']}>{L(StudentAttendancePage)}</ProtectedRoute>,    errorElement: <ErrorBoundary /> },
+  { path: '/student/notes',             element: <ProtectedRoute allowedRoles={['student']}>{L(StudentNotesPage)}</ProtectedRoute>,         errorElement: <ErrorBoundary /> },
+  { path: '/student/assignments',       element: <ProtectedRoute allowedRoles={['student']}>{L(StudentAssignmentsPage)}</ProtectedRoute>,   errorElement: <ErrorBoundary /> },
+  { path: '/student/quizzes',           element: <ProtectedRoute allowedRoles={['student']}>{L(StudentQuizzesPage)}</ProtectedRoute>,       errorElement: <ErrorBoundary /> },
+  { path: '/student/quiz/:quizId',      element: <ProtectedRoute allowedRoles={['student']}>{L(StudentQuizTakePage)}</ProtectedRoute>,      errorElement: <ErrorBoundary /> },
+  { path: '/student/grades',            element: <ProtectedRoute allowedRoles={['student']}>{L(StudentGradesPage)}</ProtectedRoute>,        errorElement: <ErrorBoundary /> },
+  { path: '/student/announcements',     element: <ProtectedRoute allowedRoles={['student']}>{L(StudentAnnouncementsPage)}</ProtectedRoute>, errorElement: <ErrorBoundary /> },
+  { path: '/student/notifications',     element: <ProtectedRoute allowedRoles={['student']}>{L(StudentNotificationsPage)}</ProtectedRoute>, errorElement: <ErrorBoundary /> },
+  { path: '/student/settings',          element: <ProtectedRoute allowedRoles={['student']}>{L(AQProfilePage)}</ProtectedRoute>,            errorElement: <ErrorBoundary /> },
+
+  // ── Default ──────────────────────────────────────────────────────────────────
   { path: '*', element: <Navigate to="/login" replace /> },
 ]);

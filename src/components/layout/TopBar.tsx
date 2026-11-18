@@ -46,7 +46,7 @@ export function TopBar({ onMenuClick, title }: TopBarProps) {
   return (
     <header
       className="h-16 backdrop-blur-md flex items-center justify-between px-4 lg:px-6 sticky top-0 z-30"
-      style={{ background: 'rgba(10,4,4,0.85)', borderBottom: '1px solid rgba(192,57,43,0.18)' }}
+      style={{ background: 'rgba(17,19,21,0.95)', borderBottom: '1px solid rgba(216,182,108,0.1)', backdropFilter: 'blur(12px)' }}
     >
       <div className="flex items-center gap-3">
         <button
@@ -75,11 +75,11 @@ export function TopBar({ onMenuClick, title }: TopBarProps) {
           {showLangMenu && (
             <>
               <div className="fixed inset-0 z-40" onClick={() => setShowLangMenu(false)} />
-              <div className="absolute top-full rtl:left-0 ltr:right-0 mt-2 w-32 bg-gray-950 border border-gray-800 rounded-xl shadow-xl z-50 overflow-hidden">
-                <button onClick={() => changeLanguage('ar')} className="w-full text-start px-4 py-2 text-sm text-gray-300 hover:bg-red-900/20 hover:text-white">العربية</button>
-                <button onClick={() => changeLanguage('zh')} className="w-full text-start px-4 py-2 text-sm text-gray-300 hover:bg-red-900/20 hover:text-white">中文</button>
+              <div className="absolute top-full rtl:left-0 ltr:right-0 mt-2 w-32 rounded-xl shadow-xl z-50 overflow-hidden" style={{ background: '#1a1c1e', border: '1px solid rgba(216,182,108,0.2)' }}>
+                <button onClick={() => changeLanguage('ar')} className="w-full text-start px-4 py-2 text-sm" style={{ color: '#B8B8B8' }}>العربية</button>
+                <button onClick={() => changeLanguage('zh')} className="w-full text-start px-4 py-2 text-sm" style={{ color: '#B8B8B8' }}>中文</button>
                 {user?.role !== 'student' && (
-                  <button onClick={() => changeLanguage('en')} className="w-full text-start px-4 py-2 text-sm text-gray-300 hover:bg-red-900/20 hover:text-white">English</button>
+                  <button onClick={() => changeLanguage('en')} className="w-full text-start px-4 py-2 text-sm" style={{ color: '#B8B8B8' }}>English</button>
                 )}
               </div>
             </>

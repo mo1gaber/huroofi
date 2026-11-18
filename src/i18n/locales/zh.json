@@ -28,7 +28,16 @@
     "logout": "退出登录",
     "role_admin": "管理员",
     "role_teacher": "教师",
-    "role_student": "学生"
+    "role_student": "学生",
+    "home": "首页",
+    "learn": "学习",
+    "challenges": "挑战",
+    "progress": "进度",
+    "admin": "管理员",
+    "courses": "课程",
+    "lessons": "课时",
+    "reports": "报告",
+    "settings": "设置"
   },
   "admin": {
     "dashboard": "主页板",
@@ -190,5 +199,87 @@
       "update_success": "个人资料更新成功！",
       "update_error": "更新个人资料失败"
     }
+  },
+  "splash": {
+    "loading": "正在加载..."
+  },
+  "learn": {
+    "title": "学习",
+    "arabic_quest": "阿拉伯语探索",
+    "modern_standard": "现代标准阿拉伯语",
+    "egyptian_arabic": "埃及方言",
+    "my_path": "我的学习路径",
+    "continue_learning": "继续学习",
+    "start_learning": "开始学习",
+    "lesson": "课程",
+    "lessons": "节课",
+    "level": "级",
+    "module": "单元",
+    "completed": "已完成",
+    "locked": "未解锁",
+    "xp_reward": "经验值奖励",
+    "minutes": "分钟"
+  },
+  "dashboard": {
+    "welcome_back": "欢迎回来",
+    "current_streak": "连续学习天数",
+    "total_xp": "总经验值",
+    "lessons_completed": "已完成课程",
+    "daily_goal": "今日目标",
+    "keep_going": "继续加油！",
+    "achievements": "成就",
+    "challenges": "挑战",
+    "recommended": "推荐课程",
+    "days": "天",
+    "streak_message": "🔥 保持你的学习连击！"
+  },
+  "challenges": {
+    "title": "每周挑战",
+    "current": "当前挑战",
+    "leaderboard": "排行榜",
+    "my_rank": "我的排名",
+    "ends_in": "结束倒计时",
+    "participate": "参加挑战",
+    "winner": "本周冠军",
+    "points": "积分"
+  },
+  "progress": {
+    "title": "我的进度",
+    "overview": "总览",
+    "courses": "课程进度",
+    "achievements": "我的成就",
+    "statistics": "学习统计",
+    "total_lessons": "总课程数",
+    "completed_lessons": "已完成",
+    "accuracy": "正确率",
+    "time_spent": "学习时间"
+  },
+  "profile": {
+    "title": "个人资料",
+    "my_account": "我的账户",
+    "language": "语言设置",
+    "subscription": "订阅状态",
+    "bayan_student": "百言教育学员",
+    "external_student": "独立学员",
+    "free_access": "免费访问",
+    "premium": "高级订阅",
+    "logout": "退出登录"
+  },
+  "auth": {
+    "login": "登录",
+    "register": "注册",
+    "email": "邮箱",
+    "password": "密码",
+    "forgot_password": "忘记密码？",
+    "no_account": "还没有账户？",
+    "have_account": "已有账户？",
+    "sign_in": "登录",
+    "sign_up": "注册",
+    "reset_password": "重置密码",
+    "send_reset": "发送重置链接",
+    "back_to_login": "返回登录",
+    "welcome_back": "欢迎回来",
+    "subtitle": "继续您的阿拉伯语学习之旅",
+    "bayan_subtitle": "百言教育学员请直接登录"
   }
 }

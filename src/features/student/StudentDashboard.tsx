@@ -1,376 +1,484 @@
-import { useEffect } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, ClipboardList, FileText, Brain, Award, Bell, ArrowRight, Clock, MapPin, User, Sparkles } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { AppShell } from '../../components/layout/AppShell';
-import { Card, CardHeader } from '../../components/ui/Card';
-import { Badge } from '../../components/ui/Badge';
-import { CardSkeleton } from '../../components/ui/Spinner';
-import { QRCodeSVG } from 'qrcode.react';
-import { supabase } from '../../lib/supabase';
-import { useAuthStore } from '../../store/authStore';
-import { formatDate, formatTime, DAY_NAMES_AR } from '../../utils';
+import { motion } from 'framer-motion';
+import { BookOpen, Trophy, Flame, Star, ChevronRight, Zap, Target } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { StudentShell } from '../../components/layout/StudentShell';
+import { useAuthStore } from '../../store/authStore';
+import { supabase } from '../../lib/supabase';
 
-export default function StudentDashboard() {
-  const queryClient = useQueryClient();
+// ── Animated stat card ──────────────────────────────────────────────────────
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function StatCard({
+  icon: Icon,
+  value,
+  label,
+  color = '#D8B66C',
+  delay = 0,
+}: {
+  icon: React.ComponentType<any>;
+  value: string | number;
+  label: string;
+  color?: string;
+  delay?: number;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, delay }}
+      className="card-dark p-4 flex flex-col gap-2"
+    >
+      <div
+        className="w-9 h-9 rounded-xl flex items-center justify-center"
+        style={{ background: `${color}18` }}
+      >
+        <Icon className="h-5 w-5" style={{ color }} />
+      </div>
+      <p className="text-2xl font-bold" style={{ color: '#FFFFFF' }}>
+        {value}
+      </p>
+      <p className="text-xs" style={{ color: '#777777', fontFamily: '"Noto Serif SC", sans-serif' }}>
+        {label}
+      </p>
+    </motion.div>
+  );
+}
+
+// ── Course card ──────────────────────────────────────────────────────────────
+function CourseCard({
+  titleZh,
+  titleAr,
+  percent,
+  lessonsCompleted,
+  courseId,
+  delay = 0,
+}: {
+  titleZh: string;
+  titleAr: string;
+  percent: number;
+  lessonsCompleted: number;
+  courseId: string;
+  delay?: number;
+}) {
+  const { t } = useTranslation();
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: -16 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.45, delay }}
+    >
+      <Link to={`/student/learn/${courseId}`} className="block lesson-card p-4">
+        <div className="flex items-start justify-between mb-3">
+          <div>
+            <p
+              className="font-semibold text-sm"
+              style={{
+                color: '#FFFFFF',
+                fontFamily: '"Noto Serif SC", serif',
+              }}
+            >
+              {titleZh}
+            </p>
+            <p
+              className="text-sm mt-0.5"
+              style={{
+                color: '#D8B66C',
+                fontFamily: '"Noto Naskh Arabic", serif',
+                direction: 'rtl',
+              }}
+            >
+              {titleAr}
+            </p>
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            <span className="xp-badge">{percent}%</span>
+            <ChevronRight className="h-4 w-4" style={{ color: '#555' }} />
+          </div>
+        </div>
+
+        {/* Progress bar */}
+        <div className="progress-track h-1.5 w-full">
+          <motion.div
+            className="progress-gold h-full"
+            initial={{ width: 0 }}
+            animate={{ width: `${percent}%` }}
+            transition={{ duration: 0.8, delay: delay + 0.2 }}
+          />
+        </div>
+        <p className="text-xs mt-1.5" style={{ color: '#555' }}>
+          {lessonsCompleted} {t('learn.lessons', '节课')} {t('learn.completed', '已完成')}
+        </p>
+      </Link>
+    </motion.div>
+  );
+}
+
+// ── Main Dashboard ───────────────────────────────────────────────────────────
+export default function ArabicQuestDashboard() {
   const { user } = useAuthStore();
   const { t } = useTranslation();
 
-  const currentDay = new Date().getDay(); // 0: Sunday ... 6: Saturday
-  const todayDayName = DAY_NAMES_AR[currentDay];
-
-  // 1. Fetch today's lectures from student's enrolled groups
-  const { data: todaySchedules = [], isLoading: schedulesLoading } = useQuery({
-    queryKey: ['student-today-schedules', user?.id, currentDay],
+  // Fetch student's extended profile (xp, streak, etc.)
+  const { data: profile } = useQuery({
+    queryKey: ['aq-profile', user?.id],
     queryFn: async () => {
-      if (!user?.id) return [];
-      const { data: memberData } = await supabase
-        .from('group_members')
-        .select('group_id')
-        .eq('student_id', user.id);
-
-      const myGroupIds = memberData?.map((m: any) => m.group_id) || [];
-      if (myGroupIds.length === 0) return [];
-
-      const { data, error } = await supabase
-        .from('schedules')
-        .select('*, groups(id, name, classes(name), subjects(name), group_teachers(profiles(full_name)))')
-        .in('group_id', myGroupIds)
-        .eq('day_of_week', currentDay)
-        .order('start_time');
-
-      if (error) throw error;
-      return (data as any[]) || [];
+      if (!user?.id) return null;
+      const { data } = await supabase
+        .from('profiles')
+        .select('xp_total, current_streak, longest_streak, last_active_date, subscription_status, student_category')
+        .eq('id', user.id)
+        .single();
+      return data;
     },
-    refetchInterval: 15000,
-    refetchOnWindowFocus: true,
+    enabled: !!user?.id,
   });
 
-  // Realtime subscription to update student lectures instantly when schedules change
-  useEffect(() => {
-    const channel = supabase
-      .channel('realtime:schedules:student-dashboard')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'schedules' }, () => {
-        queryClient.invalidateQueries({ queryKey: ['student-today-schedules'] });
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [queryClient]);
-
-  // Calculate lecture status (Live now, upcoming today, or finished)
-  const getLectureStatus = (sch: any) => {
-    const now = new Date();
-    const [startH, startM] = sch.start_time.split(':').map(Number);
-    const [endH, endM] = sch.end_time.split(':').map(Number);
-    const startMinutes = startH * 60 + startM;
-    const endMinutes = endH * 60 + endM;
-    const nowMinutes = now.getHours() * 60 + now.getMinutes();
-
-    if (nowMinutes >= startMinutes && nowMinutes <= endMinutes) {
-      return { label: '🟢 جارية الآن', badgeVariant: 'success' as const, isNow: true };
-    } else if (nowMinutes < startMinutes) {
-      return { label: '⏳ قادمة اليوم', badgeVariant: 'purple' as const, isNow: false };
-    } else {
-      return { label: '✔️ انتهت اليوم', badgeVariant: 'default' as const, isNow: false };
-    }
-  };
-
-  const { data: assignments = [], isLoading: assignLoading } = useQuery({
-    queryKey: ['student-assignments', user?.id],
+  // Fetch course progress
+  const { data: courseProgress = [] } = useQuery({
+    queryKey: ['aq-course-progress', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const { data: memberData } = await supabase.from('group_members').select('group_id').eq('student_id', user.id);
-      const myGroupIds = memberData?.map((m: any) => m.group_id) || [];
-      if (myGroupIds.length === 0) return [];
+      const { data } = await supabase
+        .from('course_progress')
+        .select(`
+          *,
+          courses (id, title_zh, title_ar, course_type)
+        `)
+        .eq('student_id', user.id)
+        .order('last_activity_at', { ascending: false });
+      return data ?? [];
+    },
+    enabled: !!user?.id,
+  });
 
-      const { data, error } = await supabase
-        .from('assignments')
+  // Fetch enrolled courses (even without progress yet)
+  const { data: enrolledCourses = [] } = useQuery({
+    queryKey: ['aq-enrollments', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const { data } = await supabase
+        .from('course_enrollments')
+        .select(`
+          *,
+          courses (id, title_zh, title_ar, course_type, is_published)
+        `)
+        .eq('student_id', user.id)
+        .eq('is_active', true);
+      return data ?? [];
+    },
+    enabled: !!user?.id,
+  });
+
+  // If no enrollment yet, show published courses
+  const { data: allCourses = [] } = useQuery({
+    queryKey: ['aq-all-courses'],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('courses')
         .select('*')
-        .in('group_id', myGroupIds)
-        .order('due_date', { ascending: true })
-        .limit(3);
-      if (error) throw error;
-      return (data as any[]) || [];
+        .eq('is_published', true)
+        .order('sort_order');
+      return data ?? [];
     },
+    enabled: enrolledCourses.length === 0,
   });
 
-  const { data: announcements = [], isLoading: annLoading } = useQuery({
-    queryKey: ['student-announcements', user?.id],
+  // Fetch recent achievements
+  const { data: recentAchievements = [] } = useQuery({
+    queryKey: ['aq-achievements', user?.id],
     queryFn: async () => {
       if (!user?.id) return [];
-      const { data: memberData } = await supabase.from('group_members').select('group_id').eq('student_id', user.id);
-      const myGroupIds = memberData?.map((m: any) => m.group_id) || [];
+      const { data } = await supabase
+        .from('student_achievements')
+        .select('*, achievements(title_zh, icon, category)')
+        .eq('student_id', user.id)
+        .order('earned_at', { ascending: false })
+        .limit(4);
+      return data ?? [];
+    },
+    enabled: !!user?.id,
+  });
 
-      // Fetch 'all', 'students', or specific groups
-      const audienceFilters = ['all', 'students'];
-      
-      let query = supabase
-        .from('announcements')
-        .select('*, profiles(full_name)')
-        .or(`audience.in.(${audienceFilters.join(',')}),and(audience.eq.group,group_id.in.(${myGroupIds.join(',') || '00000000-0000-0000-0000-000000000000'}))`)
-        .order('is_pinned', { ascending: false })
-        .order('created_at', { ascending: false })
-        .limit(3);
-        
-      const { data, error } = await query;
-      if (error) throw error;
-      return (data as any[]) || [];
+  // Fetch active weekly challenge
+  const { data: activeChallenge } = useQuery({
+    queryKey: ['aq-active-challenge'],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('weekly_challenges')
+        .select('*')
+        .eq('is_active', true)
+        .gte('end_date', new Date().toISOString().split('T')[0])
+        .order('start_date', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      return data;
     },
   });
 
-  const safeAssignments = assignments ?? [];
-  const safeAnnouncements = announcements ?? [];
+  const displayName = user?.full_name?.split(' ')[0] ?? '同学';
+  const xp = profile?.xp_total ?? 0;
+  const streak = profile?.current_streak ?? 0;
 
-  const quickLinks = [
-    { icon: Calendar, label: t('student_dashboard.quick_links.schedule'), to: '/student/schedule', color: 'text-indigo-400', bg: 'bg-indigo-500/10' },
-    { icon: ClipboardList, label: t('student_dashboard.quick_links.assignments'), to: '/student/assignments', color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-    { icon: Brain, label: t('student_dashboard.quick_links.quizzes'), to: '/student/quizzes', color: 'text-purple-400', bg: 'bg-purple-500/10' },
-    { icon: Award, label: t('student_dashboard.quick_links.grades'), to: '/student/grades', color: 'text-amber-400', bg: 'bg-amber-500/10' },
-    { icon: FileText, label: t('student_dashboard.quick_links.notes'), to: '/student/notes', color: 'text-sky-400', bg: 'bg-sky-500/10' },
-    { icon: Bell, label: t('student_dashboard.quick_links.notifications'), to: '/student/notifications', color: 'text-rose-400', bg: 'bg-rose-500/10' },
-  ];
+  // Merge enrollment + progress data
+  const coursesToShow = enrolledCourses.length > 0
+    ? enrolledCourses.map((e: any) => {
+        const prog = courseProgress.find((p: any) => p.course_id === e.course_id);
+        return {
+          id: e.courses?.id ?? e.course_id,
+          title_zh: e.courses?.title_zh ?? '',
+          title_ar: e.courses?.title_ar ?? '',
+          percent: Math.round(prog?.percentage_complete ?? 0),
+          lessonsCompleted: prog?.lessons_completed ?? 0,
+        };
+      })
+    : allCourses.map((c: any) => ({
+        id: c.id,
+        title_zh: c.title_zh,
+        title_ar: c.title_ar,
+        percent: 0,
+        lessonsCompleted: 0,
+      }));
 
   return (
-    <AppShell title={t('nav.dashboard')}>
-      <div className="space-y-6 page-enter">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-100 flex gap-2">
-            <span>{t('student_dashboard.welcome')}</span>
-            <span>{user?.full_name}</span>
+    <StudentShell>
+      <div className="px-4 py-5 space-y-6 pb-4">
+        {/* ── Welcome ── */}
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+        >
+          <p className="text-sm mb-0.5" style={{ color: '#777777', fontFamily: '"Noto Serif SC", serif' }}>
+            {t('dashboard.welcome_back', '欢迎回来')}
+          </p>
+          <h1
+            className="text-xl font-bold"
+            style={{ color: '#FFFFFF', fontFamily: '"Noto Serif SC", serif' }}
+          >
+            {displayName} 👋
           </h1>
-          <p className="text-gray-500 mt-1">{t('student_dashboard.welcome_desc')}</p>
-        </div>
 
-        {/* Quick Links Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          {quickLinks.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.label}
-                to={item.to}
-                className="p-4 rounded-xl bg-gray-900 border border-gray-800 hover:border-gray-700 transition-all flex flex-col items-center text-center gap-2 group"
-              >
-                <div className={`p-3 rounded-xl ${item.bg} ${item.color} group-hover:scale-110 transition-transform`}>
-                  <Icon className="h-5 w-5" />
-                </div>
-                <span className="text-xs font-medium text-gray-300 group-hover:text-white transition-colors">
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* ── اليوم: محاضرات اليوم ── */}
-        <Card className="border-gray-800 bg-gradient-to-b from-gray-900 via-gray-900/90 to-gray-950">
-          <CardHeader
-            title={`محاضرات اليوم (${todayDayName})`}
-            subtitle="جدول المحاضرات والحصص الدراسية الخاصة بمجموعاتك لهذا اليوم"
-            icon={<Calendar className="h-5 w-5 text-indigo-400" />}
-            action={
-              <Link 
-                to="/student/schedule" 
-                className="text-xs text-indigo-400 hover:text-indigo-300 hover:underline flex items-center gap-1 ltr:flex-row rtl:flex-row-reverse font-medium"
-              >
-                عرض الجدول الأسبوعي كامل <ArrowRight className="h-3 w-3 rtl:rotate-180" />
-              </Link>
-            }
-          />
-
-          {schedulesLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 mt-4">
-              {[...Array(2)].map((_, i) => <CardSkeleton key={i} />)}
-            </div>
-          ) : todaySchedules.length === 0 ? (
-            <div className="py-10 text-center text-gray-500">
-              <Calendar className="h-10 w-10 mx-auto text-gray-600 mb-2 opacity-50" />
-              <p className="text-sm font-semibold text-gray-300">لا توجد محاضرات مجدولة لك اليوم ({todayDayName}) ☕</p>
-              <p className="text-xs text-gray-500 mt-1">
-                استمتع بوقتك أو راجع واجباتك ومذكراتك الدراسية، ويمكنك تصفح جدول باقي أيام الأسبوع.
-              </p>
-              <div className="mt-4 flex justify-center gap-3">
-                <Link 
-                  to="/student/schedule" 
-                  className="text-xs bg-gray-800 hover:bg-gray-700 text-gray-200 px-3.5 py-1.5 rounded-lg border border-gray-700 transition-colors inline-flex items-center gap-1.5"
-                >
-                  <Calendar className="h-3.5 w-3.5 text-indigo-400" />
-                  <span>جدول الحصص</span>
-                </Link>
-                <Link 
-                  to="/student/notes" 
-                  className="text-xs bg-gray-800 hover:bg-gray-700 text-gray-200 px-3.5 py-1.5 rounded-lg border border-gray-700 transition-colors inline-flex items-center gap-1.5"
-                >
-                  <FileText className="h-3.5 w-3.5 text-sky-400" />
-                  <span>المذكرات التعليمية</span>
-                </Link>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 mt-4">
-              {todaySchedules.map((sch: any) => {
-                const status = getLectureStatus(sch);
-                const grp = sch.groups;
-                const teacherName = grp?.group_teachers?.[0]?.profiles?.full_name;
-
-                return (
-                  <div
-                    key={sch.id}
-                    className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
-                      status.isNow
-                        ? 'border-emerald-500/60 bg-emerald-950/20 shadow-md shadow-emerald-950/30'
-                        : 'border-gray-800 bg-gray-800/40 hover:border-gray-700'
-                    }`}
-                  >
-                    <div>
-                      {/* Top: Group Name + Live Status */}
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className="font-bold text-gray-100 text-sm truncate">
-                          {grp?.name || 'مجموعة دراسية'}
-                        </span>
-                        <Badge variant={status.badgeVariant} size="sm">
-                          {status.label}
-                        </Badge>
-                      </div>
-
-                      {/* Badges for Subject / Class */}
-                      <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
-                        {grp?.subjects?.name && (
-                          <span className="text-[11px] bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 px-2 py-0.5 rounded-md font-medium">
-                            {grp.subjects.name}
-                          </span>
-                        )}
-                        {grp?.classes?.name && (
-                          <span className="text-[11px] bg-gray-800 text-gray-300 px-2 py-0.5 rounded-md">
-                            {grp.classes.name}
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Time and Location details */}
-                      <div className="space-y-1.5 text-xs text-gray-300 font-mono">
-                        <div className="flex items-center gap-1.5 text-emerald-400 font-semibold">
-                          <Clock className="h-3.5 w-3.5 shrink-0" />
-                          <span>{formatTime(sch.start_time)} – {formatTime(sch.end_time)}</span>
-                        </div>
-                        {sch.room && (
-                          <div className="flex items-center gap-1.5 text-amber-400">
-                            <MapPin className="h-3.5 w-3.5 shrink-0" />
-                            <span>القاعة: {sch.room}</span>
-                          </div>
-                        )}
-                        {teacherName && (
-                          <div className="flex items-center gap-1.5 text-gray-400 font-sans text-xs">
-                            <User className="h-3.5 w-3.5 shrink-0 text-gray-500" />
-                            <span>المعلم: {teacherName}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Footer link to study notes */}
-                    <div className="pt-2.5 border-t border-gray-800 flex items-center justify-between text-[11px]">
-                      <span className="text-gray-500">حصة دراسية</span>
-                      <Link
-                        to="/student/notes"
-                        className="text-sky-400 hover:text-sky-300 hover:underline flex items-center gap-1 font-sans"
-                      >
-                        <FileText className="h-3 w-3" />
-                        <span>مذكرات المجموعة</span>
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
+          {streak > 0 && (
+            <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full"
+              style={{ background: 'rgba(255,107,43,0.15)', border: '1px solid rgba(255,107,43,0.3)' }}>
+              <Flame className="h-3.5 w-3.5" style={{ color: '#FF6B2B' }} />
+              <span className="text-xs font-semibold" style={{ color: '#FF9F43' }}>
+                {streak} {t('dashboard.days', '天')} {t('dashboard.current_streak', '连续学习')}
+              </span>
             </div>
           )}
-        </Card>
+        </motion.div>
 
-        {/* Student QR Code Card */}
-        {user?.id && (
-          <Card className="flex flex-col items-center justify-center p-6 bg-gradient-to-br from-gray-900 to-black border-gray-800">
-            <h3 className="text-lg font-bold text-gray-100 mb-4">{t('student_dashboard.your_qr_code', 'البطاقة الذكية (QR Code)')}</h3>
-            <div className="bg-white p-4 rounded-2xl shadow-xl">
-              <QRCodeSVG 
-                value={user.id} 
-                size={180} 
-                bgColor={"#ffffff"} 
-                fgColor={"#0a0404"} 
-                level={"M"} 
-                includeMargin={false}
-              />
+        {/* ── Stats grid ── */}
+        <div className="grid grid-cols-3 gap-3">
+          <StatCard
+            icon={Zap}
+            value={xp.toLocaleString()}
+            label={t('dashboard.total_xp', '总经验值')}
+            color="#D8B66C"
+            delay={0.1}
+          />
+          <StatCard
+            icon={Flame}
+            value={streak}
+            label={t('dashboard.current_streak', '连续天数')}
+            color="#FF6B2B"
+            delay={0.15}
+          />
+          <StatCard
+            icon={Star}
+            value={recentAchievements.length}
+            label={t('dashboard.achievements', '成就')}
+            color="#A78BFA"
+            delay={0.2}
+          />
+        </div>
+
+        {/* ── Learning paths ── */}
+        <section>
+          <div className="flex items-center justify-between mb-3">
+            <h2
+              className="text-sm font-semibold"
+              style={{ color: '#D8B66C', fontFamily: '"Noto Serif SC", serif' }}
+            >
+              {t('dashboard.current_streak', '我的学习路径')}
+            </h2>
+            <Link
+              to="/student/learn"
+              className="text-xs flex items-center gap-1 transition-opacity hover:opacity-70"
+              style={{ color: '#777777' }}
+            >
+              {t('common.view_all', '全部')}
+              <ChevronRight className="h-3 w-3" />
+            </Link>
+          </div>
+
+          {coursesToShow.length === 0 ? (
+            <div
+              className="card-dark p-6 text-center"
+            >
+              <BookOpen className="h-8 w-8 mx-auto mb-2" style={{ color: '#D8B66C' }} />
+              <p className="text-sm" style={{ color: '#777', fontFamily: '"Noto Serif SC", serif' }}>
+                {t('learn.start_learning', '开始您的阿拉伯语之旅')}
+              </p>
+              <Link to="/student/learn">
+                <button className="btn-gold mt-3 px-5 py-2 text-sm">
+                  {t('learn.start_learning', '开始学习')}
+                </button>
+              </Link>
             </div>
-            <p className="text-xs text-gray-400 mt-4 text-center">أظهر هذا الرمز للمعلم لتسجيل الحضور<br/>(Please show this to record attendance)</p>
-          </Card>
+          ) : (
+            <div className="space-y-3">
+              {coursesToShow.map((course: any, i: number) => (
+                <CourseCard
+                  key={course.id}
+                  courseId={course.id}
+                  titleZh={course.title_zh}
+                  titleAr={course.title_ar}
+                  percent={course.percent}
+                  lessonsCompleted={course.lessonsCompleted}
+                  delay={0.1 + i * 0.05}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* ── Active challenge ── */}
+        {activeChallenge && (
+          <section>
+            <h2
+              className="text-sm font-semibold mb-3"
+              style={{ color: '#D8B66C', fontFamily: '"Noto Serif SC", serif' }}
+            >
+              {t('challenges.current', '当前挑战')}
+            </h2>
+            <Link to="/student/challenges">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.4, delay: 0.3 }}
+                className="card-dark p-4 relative overflow-hidden"
+                style={{
+                  borderColor: 'rgba(216,182,108,0.3)',
+                  background: 'linear-gradient(135deg, #1f2123, #292B2D)',
+                }}
+              >
+                <div className="flex items-start gap-3">
+                  <div
+                    className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                    style={{ background: 'rgba(216,182,108,0.15)' }}
+                  >
+                    <Trophy className="h-5 w-5" style={{ color: '#D8B66C' }} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p
+                      className="font-semibold text-sm"
+                      style={{ color: '#FFFFFF', fontFamily: '"Noto Serif SC", serif' }}
+                    >
+                      {activeChallenge.title_zh}
+                    </p>
+                    <p className="text-xs mt-0.5" style={{ color: '#777' }}>
+                      {activeChallenge.description_zh}
+                    </p>
+                    <div className="flex items-center gap-1 mt-2">
+                      <Zap className="h-3 w-3" style={{ color: '#D8B66C' }} />
+                      <span className="text-xs font-semibold xp-badge">
+                        +{activeChallenge.xp_reward} XP
+                      </span>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 self-center flex-shrink-0" style={{ color: '#555' }} />
+                </div>
+              </motion.div>
+            </Link>
+          </section>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Upcoming Assignments */}
-          <Card>
-            <CardHeader
-              title={t('student_dashboard.upcoming_assignments')}
-              icon={<ClipboardList className="h-5 w-5" />}
-              action={
-                <Link to="/student/assignments" className="text-xs text-indigo-400 hover:underline flex items-center gap-1 ltr:flex-row rtl:flex-row-reverse">
-                  {t('student_dashboard.view_all')} <ArrowRight className="h-3 w-3 rtl:rotate-180" />
-                </Link>
-              }
-            />
-            {assignLoading ? (
-              <div className="space-y-3 mt-4">
-                {[...Array(3)].map((_, i) => <CardSkeleton key={i} />)}
-              </div>
-            ) : safeAssignments.length === 0 ? (
-              <p className="text-gray-500 text-center py-6 text-sm">{t('student_dashboard.no_assignments')}</p>
-            ) : (
-              <div className="space-y-3 mt-4">
-                {safeAssignments.map((asg: any) => (
-                  <div key={asg.id} className="p-3 rounded-xl bg-gray-800/50 border border-gray-700/60 flex items-center justify-between">
-                    <div>
-                      <p className="font-medium text-sm text-gray-100">{asg.title}</p>
-                      <p className="text-xs text-gray-400 mt-0.5">Due: {formatDate(asg.due_date)}</p>
-                    </div>
-                    <Badge variant="purple" size="sm">{asg.max_score} pts</Badge>
+        {/* ── Recent achievements ── */}
+        {recentAchievements.length > 0 && (
+          <section>
+            <div className="flex items-center justify-between mb-3">
+              <h2
+                className="text-sm font-semibold"
+                style={{ color: '#D8B66C', fontFamily: '"Noto Serif SC", serif' }}
+              >
+                {t('dashboard.achievements', '最近成就')}
+              </h2>
+              <Link
+                to="/student/progress"
+                className="text-xs"
+                style={{ color: '#777' }}
+              >
+                {t('common.view_all', '全部')}
+              </Link>
+            </div>
+            <div className="grid grid-cols-4 gap-3">
+              {recentAchievements.slice(0, 4).map((sa: any, i: number) => (
+                <motion.div
+                  key={sa.id}
+                  initial={{ opacity: 0, scale: 0.7 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.3, delay: 0.1 + i * 0.05 }}
+                  className="flex flex-col items-center gap-1"
+                >
+                  <div
+                    className="achievement-badge w-12 h-12 text-xl"
+                  >
+                    {sa.achievements?.icon ?? '🏆'}
                   </div>
-                ))}
-              </div>
-            )}
-          </Card>
+                  <p
+                    className="text-xs text-center leading-tight"
+                    style={{
+                      color: '#D8B66C',
+                      fontFamily: '"Noto Serif SC", serif',
+                    }}
+                  >
+                    {sa.achievements?.title_zh ?? '成就'}
+                  </p>
+                </motion.div>
+              ))}
+            </div>
+          </section>
+        )}
 
-          {/* Center Announcements */}
-          <Card>
-            <CardHeader
-              title={t('student_dashboard.recent_announcements')}
-              icon={<Bell className="h-5 w-5" />}
-              action={
-                <Link to="/student/announcements" className="text-xs text-indigo-400 hover:underline flex items-center gap-1 ltr:flex-row rtl:flex-row-reverse">
-                  {t('student_dashboard.view_all')} <ArrowRight className="h-3 w-3 rtl:rotate-180" />
-                </Link>
-              }
-            />
-            {annLoading ? (
-              <div className="space-y-3 mt-4">
-                {[...Array(3)].map((_, i) => <CardSkeleton key={i} />)}
-              </div>
-            ) : safeAnnouncements.length === 0 ? (
-              <p className="text-gray-500 text-center py-6 text-sm">{t('student_dashboard.no_announcements')}</p>
-            ) : (
-              <div className="space-y-3 mt-4">
-                {safeAnnouncements.map((ann: any) => (
-                  <div key={ann.id} className="p-3 rounded-xl bg-gray-800/50 border border-gray-700/60">
-                    <p className="font-medium text-sm text-gray-100">{ann.title}</p>
-                    <p className="text-xs text-gray-400 mt-1 line-clamp-2">{ann.content}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-        </div>
+        {/* ── Quick actions ── */}
+        <section>
+          <h2
+            className="text-sm font-semibold mb-3"
+            style={{ color: '#D8B66C', fontFamily: '"Noto Serif SC", serif' }}
+          >
+            {t('dashboard.recommended', '快速开始')}
+          </h2>
+          <div className="grid grid-cols-2 gap-3">
+            <Link to="/student/learn">
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="btn-gold w-full py-3.5 text-sm flex items-center justify-center gap-2"
+              >
+                <BookOpen className="h-4 w-4" />
+                <span style={{ fontFamily: '"Noto Serif SC", serif' }}>
+                  {t('learn.continue_learning', '继续学习')}
+                </span>
+              </motion.button>
+            </Link>
+            <Link to="/student/challenges">
+              <motion.button
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className="btn-ghost w-full py-3.5 text-sm flex items-center justify-center gap-2"
+              >
+                <Target className="h-4 w-4" />
+                <span style={{ fontFamily: '"Noto Serif SC", serif' }}>
+                  {t('challenges.title', '每周挑战')}
+                </span>
+              </motion.button>
+            </Link>
+          </div>
+        </section>
       </div>
-    </AppShell>
+    </StudentShell>
   );
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
@@ -5,8 +6,25 @@ import { queryClient } from './lib/queryClient';
 import { AuthProvider } from './providers/AuthProvider';
 import { router } from './router';
 import { InstallPrompt } from './components/InstallPrompt';
+import { SplashScreen } from './components/splash/SplashScreen';
+
+const SPLASH_SESSION_KEY = 'bayan-splash-shown';
 
 export default function App() {
+  const [showSplash, setShowSplash] = useState(() => {
+    // Only show splash on fresh session (not on internal navigation)
+    return sessionStorage.getItem(SPLASH_SESSION_KEY) !== 'true';
+  });
+
+  const handleSplashComplete = () => {
+    sessionStorage.setItem(SPLASH_SESSION_KEY, 'true');
+    setShowSplash(false);
+  };
+
+  if (showSplash) {
+    return <SplashScreen onComplete={handleSplashComplete} />;
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -16,9 +34,9 @@ export default function App() {
           toastOptions={{
             duration: 4000,
             style: {
-              background: '#111827',
-              color: '#f9fafb',
-              border: '1px solid #374151',
+              background: '#292B2D',
+              color: '#FFFFFF',
+              border: '1px solid #D8B66C33',
               borderRadius: '12px',
             },
           }}

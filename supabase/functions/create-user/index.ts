@@ -58,7 +58,7 @@ serve(async (req) => {
     }
 
     // Parse request body
-    const { email, password, full_name, role, phone } = await req.json();
+    const { email, password, full_name, role, phone, student_category, preferred_language } = await req.json();
 
     if (!email || !password || !full_name || !role) {
       return new Response(JSON.stringify({ error: 'Missing required fields: email, password, full_name, role' }), {
@@ -82,12 +82,17 @@ serve(async (req) => {
       });
     }
 
-    // Update the auto-created profile with extra fields (phone, role)
+    // Update the auto-created profile with extra fields (phone, role, student_category, preferred_language)
     // The handle_new_user trigger creates the profile, we just patch it
     if (newUser?.user) {
       await supabaseAdmin
         .from('profiles')
-        .update({ phone: phone || null, role })
+        .update({
+          phone: phone || null,
+          role,
+          student_category: student_category || null,
+          preferred_language: preferred_language || 'zh',
+        })
         .eq('id', newUser.user.id);
     }
 
