@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { RouterProvider } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { useTranslation } from 'react-i18next';
 import { queryClient } from './lib/queryClient';
 import { AuthProvider } from './providers/AuthProvider';
 import { router } from './router';
@@ -10,9 +11,26 @@ import { SplashScreen } from './components/splash/SplashScreen';
 
 const SPLASH_SESSION_KEY = 'bayan-splash-shown';
 
+/** Syncs <html dir> and Arabic font with the active language */
+function LanguageDirectionSync() {
+  const { i18n } = useTranslation();
+
+  useEffect(() => {
+    const isRTL = i18n.language === 'ar';
+    document.documentElement.dir = isRTL ? 'rtl' : 'ltr';
+    document.documentElement.lang = i18n.language;
+    // Switch body font for Arabic
+    document.documentElement.style.setProperty(
+      '--font-ui',
+      isRTL ? '"Noto Naskh Arabic", serif' : '"Noto Serif SC", serif'
+    );
+  }, [i18n.language]);
+
+  return null;
+}
+
 export default function App() {
   const [showSplash, setShowSplash] = useState(() => {
-    // Only show splash on fresh session (not on internal navigation)
     return sessionStorage.getItem(SPLASH_SESSION_KEY) !== 'true';
   });
 
@@ -28,6 +46,7 @@ export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <LanguageDirectionSync />
         <RouterProvider router={router} />
         <Toaster
           position="top-right"

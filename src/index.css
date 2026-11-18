@@ -48,7 +48,25 @@ body {
 [dir="rtl"] {
   direction: rtl;
   text-align: right;
+  font-family: 'Noto Naskh Arabic', serif;
 }
+
+/* RTL: flip sidebar to the right */
+[dir="rtl"] aside.fixed {
+  left: auto !important;
+  right: 0 !important;
+  border-right: none !important;
+  border-left: 1px solid rgba(216,182,108,0.1) !important;
+  transform: translateX(100%);
+}
+[dir="rtl"] aside.fixed.translate-x-0 {
+  transform: translateX(0) !important;
+}
+
+/* RTL: main content margin */
+[dir="rtl"] .lg\:ml-\[240px\] { margin-left: 0; margin-right: 240px; }
+[dir="rtl"] .ml-auto { margin-left: 0; margin-right: auto; }
+[dir="rtl"] .mr-auto { margin-right: 0; margin-left: auto; }
 
 [lang="ar"], .arabic-text {
   font-family: 'Noto Naskh Arabic', serif;
