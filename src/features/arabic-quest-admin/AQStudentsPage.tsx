@@ -62,7 +62,7 @@ function CreateStudentModal({ onClose, onSuccess }: { onClose: () => void; onSuc
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         className="w-full max-w-md card-dark p-6"
-        style={{ borderColor: 'rgba(216,182,108,0.3)' }}
+        style={{ borderColor: 'rgba(16,185,129,0.3)' }}
       >
         <h2 className="text-lg font-bold mb-5" style={{ color: '#FFFFFF', fontFamily: '"Noto Serif SC", serif' }}>
           创建学员账户
@@ -106,7 +106,7 @@ function CreateStudentModal({ onClose, onSuccess }: { onClose: () => void; onSuc
 
           <div
             className="p-3 rounded-xl text-xs"
-            style={{ background: 'rgba(216,182,108,0.06)', border: '1px solid rgba(216,182,108,0.18)', color: '#B8B8B8' }}
+            style={{ background: 'rgba(16,185,129,0.06)', border: '1px solid rgba(16,185,129,0.18)', color: '#B8B8B8' }}
           >
             💡 账户创建后，请将邮箱和密码提供给学员，他们可直接登录。
           </div>
@@ -137,14 +137,14 @@ function StudentRow({ student, onToggle }: { student: any; onToggle: (id: string
       >
         <div
           className="w-9 h-9 rounded-full flex items-center justify-center text-sm font-bold flex-shrink-0"
-          style={{ background: isBayan ? 'rgba(216,182,108,0.2)' : 'rgba(255,255,255,0.08)', color: isBayan ? '#D8B66C' : '#777' }}
+          style={{ background: isBayan ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.08)', color: isBayan ? '#10B981' : '#777' }}
         >
           {student.full_name?.[0] ?? '?'}
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <p className="text-sm font-medium text-white truncate">{student.full_name}</p>
-            {isBayan && <Crown className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#D8B66C' }} />}
+            {isBayan && <Crown className="h-3.5 w-3.5 flex-shrink-0" style={{ color: '#10B981' }} />}
           </div>
           <p className="text-xs truncate" style={{ color: '#777' }}>{student.email}</p>
         </div>
@@ -174,7 +174,7 @@ function StudentRow({ student, onToggle }: { student: any; onToggle: (id: string
           <div className="pt-3 grid grid-cols-3 gap-3 mb-4">
             <div className="text-center">
               <div className="flex items-center justify-center gap-1 mb-0.5">
-                <Zap className="h-3.5 w-3.5" style={{ color: '#D8B66C' }} />
+                <Zap className="h-3.5 w-3.5" style={{ color: '#10B981' }} />
                 <span className="text-sm font-bold text-white">{(student.xp_total ?? 0).toLocaleString()}</span>
               </div>
               <p className="text-xs" style={{ color: '#555' }}>总XP</p>
@@ -291,9 +291,9 @@ export default function AQStudentsPage() {
               <button key={f} onClick={() => setFilter(f)}
                 className="px-3 py-2 rounded-lg text-xs font-medium transition-colors"
                 style={{
-                  background: filter === f ? 'rgba(216,182,108,0.18)' : 'rgba(255,255,255,0.05)',
-                  color: filter === f ? '#D8B66C' : '#777',
-                  border: `1px solid ${filter === f ? 'rgba(216,182,108,0.4)' : 'transparent'}`,
+                  background: filter === f ? 'rgba(16,185,129,0.18)' : 'rgba(255,255,255,0.05)',
+                  color: filter === f ? '#10B981' : '#777',
+                  border: `1px solid ${filter === f ? 'rgba(16,185,129,0.4)' : 'transparent'}`,
                 }}>
                 {f === 'all' ? '全部' : f === 'bayan' ? '百言学员' : '独立学员'}
               </button>

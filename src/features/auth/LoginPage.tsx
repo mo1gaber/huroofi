@@ -19,19 +19,12 @@ const dashboardMap: Record<UserRole, string> = {
   admin: "/admin", teacher: "/teacher", student: "/student",
 };
 
-const LANGUAGES = [
-  { code: "zh", label: "中文", flag: "CN" },
-  { code: "en", label: "English", flag: "EN" },
-  { code: "ar", label: "العربية", flag: "AR" },
-] as const;
-
 export default function LoginPage() {
   const { signIn } = useAuth();
   const { user } = useAuthStore();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const [showPw, setShowPw] = useState(false);
-  const [showLang, setShowLang] = useState(false);
 
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -45,16 +38,19 @@ export default function LoginPage() {
       await signIn(values.email.trim().toLowerCase(), values.password);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "";
-      if (msg.includes("Invalid login")) toast.error(t("auth.invalid_credentials", "Email or password incorrect"));
-      else if (msg.includes("Email not confirmed")) toast.error(t("auth.email_not_confirmed", "Please verify your email"));
-      else toast.error(t("auth.login_error", "Login failed, please try again"));
+      if (msg.includes("Invalid login")) {
+        toast.error(isAr ? "البريد الإلكتروني أو كلمة المرور غير صحيحة" : "邮箱或密码错误");
+      } else if (msg.includes("Email not confirmed")) {
+        toast.error(isAr ? "يرجى تأكيد بريدك الإلكتروني" : "请先验证您的邮箱");
+      } else {
+        toast.error(isAr ? "فشل تسجيل الدخول، حاول مجدداً" : "登录失败，请重试");
+      }
     }
   }
 
-  function switchLang(code: string) {
+  function switchLang(code: "ar" | "zh") {
     localStorage.setItem("aq-language", code);
     i18n.changeLanguage(code);
-    setShowLang(false);
   }
 
   const isAr = i18n.language === "ar";
@@ -78,8 +74,46 @@ export default function LoginPage() {
         transition={{ duration: 0.5 }}
         style={{ width: "100%", maxWidth: 400, position: "relative", zIndex: 1 }}
       >
+        {/* Language switch toggle (Arabic / Chinese only) */}
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 24 }}>
+          <div style={{
+            display: "inline-flex", padding: 3, borderRadius: 12,
+            background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)",
+            gap: 4,
+          }}>
+            <button
+              type="button"
+              onClick={() => switchLang("ar")}
+              style={{
+                padding: "6px 16px", borderRadius: 9, border: "none", cursor: "pointer",
+                fontSize: 13, fontWeight: isAr ? 700 : 500,
+                fontFamily: '"Noto Naskh Arabic", serif',
+                background: isAr ? "#10B981" : "transparent",
+                color: isAr ? "#060D09" : "#9CA3AF",
+                transition: "all 0.2s",
+              }}
+            >
+              العربية
+            </button>
+            <button
+              type="button"
+              onClick={() => switchLang("zh")}
+              style={{
+                padding: "6px 16px", borderRadius: 9, border: "none", cursor: "pointer",
+                fontSize: 13, fontWeight: !isAr ? 700 : 500,
+                fontFamily: '"Noto Serif SC", serif',
+                background: !isAr ? "#10B981" : "transparent",
+                color: !isAr ? "#060D09" : "#9CA3AF",
+                transition: "all 0.2s",
+              }}
+            >
+              中文
+            </button>
+          </div>
+        </div>
+
         {/* Logo */}
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: 36 }}>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: 28 }}>
           <HuroofiLogo size={72} />
         </div>
 
@@ -95,13 +129,13 @@ export default function LoginPage() {
           <div style={{ marginBottom: 24, textAlign: isAr ? "right" : "center" }}>
             <h1 style={{
               fontSize: 22, fontWeight: 700, color: "#F0FDF4",
-              fontFamily: isAr ? '"Noto Naskh Arabic",serif' : '"Inter",sans-serif',
+              fontFamily: isAr ? '"Noto Naskh Arabic",serif' : '"Noto Serif SC",sans-serif',
               marginBottom: 4,
             }}>
-              {isAr ? "مرحباً بعودتك" : i18n.language === "zh" ? "欢迎回来" : "Welcome back"}
+              {isAr ? "مرحباً بعودتك" : "欢迎回来"}
             </h1>
             <p style={{ fontSize: 13, color: "#6B7280" }}>
-              {isAr ? "سجّل دخولك إلى حروفي" : i18n.language === "zh" ? "登录到 حروفي" : "Sign in to Huroofi"}
+              {isAr ? "سجّل دخولك إلى منصة حروفي" : "登录到 حروفي 探索之旅"}
             </p>
           </div>
 
@@ -110,7 +144,7 @@ export default function LoginPage() {
             {/* Email */}
             <div>
               <label style={{ display: "block", fontSize: 12, color: "#9CA3AF", marginBottom: 6, fontWeight: 500 }}>
-                {t("auth.email", "Email")}
+                {isAr ? "البريد الإلكتروني" : "电子邮箱"}
               </label>
               <div style={{ position: "relative" }}>
                 <Mail size={16} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#4B5563" }}/>
@@ -129,7 +163,7 @@ export default function LoginPage() {
             {/* Password */}
             <div>
               <label style={{ display: "block", fontSize: 12, color: "#9CA3AF", marginBottom: 6, fontWeight: 500 }}>
-                {t("auth.password", "Password")}
+                {isAr ? "كلمة المرور" : "密码"}
               </label>
               <div style={{ position: "relative" }}>
                 <Lock size={16} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "#4B5563" }}/>
@@ -153,9 +187,9 @@ export default function LoginPage() {
             </div>
 
             {/* Forgot */}
-            <div style={{ textAlign: "right" }}>
+            <div style={{ textAlign: isAr ? "left" : "right" }}>
               <Link to="/forgot-password" style={{ fontSize: 12, color: "#10B981", textDecoration: "none" }}>
-                {t("auth.forgot_password", "Forgot password?")}
+                {isAr ? "نسيت كلمة المرور؟" : "忘记密码？"}
               </Link>
             </div>
 
@@ -167,65 +201,26 @@ export default function LoginPage() {
               className="btn-primary-h"
               style={{ width: "100%", opacity: isSubmitting ? 0.7 : 1, marginTop: 4 }}
             >
-              {isSubmitting ? "..." : t("auth.sign_in", "Sign In")}
+              {isSubmitting ? "..." : (isAr ? "تسجيل الدخول" : "登 录")}
             </motion.button>
           </form>
 
           {/* Register link */}
           <p style={{ textAlign: "center", marginTop: 20, fontSize: 13, color: "#6B7280" }}>
-            {t("auth.no_account", "No account?")}{" "}
+            {isAr ? "ليس لديك حساب؟" : "还没有账号？"}{" "}
             <Link to="/register" style={{ color: "#10B981", fontWeight: 600, textDecoration: "none" }}>
-              {t("auth.sign_up", "Register")}
+              {isAr ? "إنشاء حساب" : "立即注册"}
             </Link>
           </p>
-        </div>
-
-        {/* Language switcher */}
-        <div style={{ marginTop: 20, display: "flex", justifyContent: "center", position: "relative" }}>
-          <button
-            onClick={() => setShowLang(!showLang)}
-            style={{
-              display: "flex", alignItems: "center", gap: 6,
-              background: "rgba(16,185,129,0.06)", border: "1px solid rgba(16,185,129,0.15)",
-              borderRadius: 10, padding: "6px 14px", color: "#6B7280", cursor: "pointer", fontSize: 12,
-            }}
-          >
-            <Globe size={13} style={{ color: "#10B981" }}/>
-            {LANGUAGES.find(l => l.code === i18n.language)?.label ?? "中文"}
-          </button>
-          {showLang && (
-            <div style={{
-              position: "absolute", bottom: 40, left: "50%", transform: "translateX(-50%)",
-              background: "#0C1810", border: "1px solid rgba(16,185,129,0.2)", borderRadius: 12,
-              overflow: "hidden", minWidth: 140, boxShadow: "0 8px 24px rgba(0,0,0,0.5)", zIndex: 10,
-            }}>
-              {LANGUAGES.map(l => (
-                <button
-                  key={l.code}
-                  onClick={() => switchLang(l.code)}
-                  style={{
-                    width: "100%", padding: "10px 16px", display: "flex", alignItems: "center", justifyContent: "space-between",
-                    background: i18n.language === l.code ? "rgba(16,185,129,0.1)" : "transparent",
-                    color: i18n.language === l.code ? "#10B981" : "#9CA3AF",
-                    border: "none", cursor: "pointer", fontSize: 13,
-                    borderBottom: "1px solid rgba(16,185,129,0.06)",
-                  }}
-                >
-                  <span>{l.label}</span>
-                  {i18n.language === l.code && <span style={{ color: "#10B981" }}>✓</span>}
-                </button>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* Bayan Center branding */}
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 0.6, duration: 0.5 }}
+          transition={{ delay: 0.4, duration: 0.5 }}
           style={{
-            marginTop: 24,
+            marginTop: 20,
             padding: "0.875rem 1.25rem",
             borderRadius: "1rem",
             background: "rgba(16,185,129,0.04)",
@@ -236,14 +231,18 @@ export default function LoginPage() {
           <img
             src="/bayan-emblem.png"
             alt="Bayan Center"
-            style={{ width: 36, height: 36, objectFit: "contain", opacity: 0.9 }}
+            style={{ width: 34, height: 34, objectFit: "contain", opacity: 0.9 }}
           />
           <div style={{ textAlign: isAr ? "right" : "left" }}>
-            <p style={{ color: "#6B7280", fontSize: 10, marginBottom: 2 }}>Powered by / بدعم من</p>
+            <p style={{ color: "#6B7280", fontSize: 10, marginBottom: 2 }}>
+              {isAr ? "بدعم ورعاية" : "技术与学术支持"}
+            </p>
             <p style={{
               color: "#9CA3AF", fontSize: 13, fontWeight: 700,
-              fontFamily: '"Noto Naskh Arabic", serif',
-            }}>مركز بيان / Bayan Center</p>
+              fontFamily: isAr ? '"Noto Naskh Arabic", serif' : '"Noto Serif SC", serif',
+            }}>
+              {isAr ? "مركز بيان للغات" : "百言教育中心 (Bayan)"}
+            </p>
           </div>
         </motion.div>
       </motion.div>

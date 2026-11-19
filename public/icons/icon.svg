@@ -1,5 +1,62 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="100" fill="#4f46e5"/>
-  <path d="M256 120L64 216l192 96 144-72v120h48V216L256 120z" fill="#ffffff"/>
-  <path d="M128 272v96c0 44.2 57.3 80 128 80s128-35.8 128-80v-96l-128 64-128-64z" fill="#c7d2fe"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#1A3A22"/>
+      <stop offset="100%" stop-color="#060D09"/>
+    </radialGradient>
+    <linearGradient id="greenGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCD34D"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Background circle -->
+  <circle cx="100" cy="100" r="96" fill="url(#bgGrad)"/>
+  <circle cx="100" cy="100" r="96" fill="none" stroke="url(#greenGrad)" stroke-width="1.5" opacity="0.4"/>
+
+  <!-- Inner decorative ring -->
+  <circle cx="100" cy="100" r="82" fill="none" stroke="url(#greenGrad)" stroke-width="0.5" opacity="0.3" stroke-dasharray="4 3"/>
+
+  <!-- Arabic letter Ha (&#x62D;) as focal element -->
+  <!-- Stylized ح drawn with paths -->
+  <!-- Main curve of ح -->
+  <path d="M 62 90 Q 58 110 68 122 Q 80 136 100 136 Q 120 136 132 122 Q 142 110 138 90"
+        fill="none" stroke="url(#greenGrad)" stroke-width="8" stroke-linecap="round" filter="url(#glow)"/>
+
+  <!-- Left vertical stroke of ح -->
+  <line x1="62" y1="90" x2="62" y2="68" stroke="url(#greenGrad)" stroke-width="8" stroke-linecap="round" filter="url(#glow)"/>
+
+  <!-- Middle vertical stroke of ح -->
+  <line x1="100" y1="90" x2="100" y2="64" stroke="url(#greenGrad)" stroke-width="8" stroke-linecap="round" filter="url(#glow)"/>
+
+  <!-- Right vertical stroke of ح -->
+  <line x1="138" y1="90" x2="138" y2="68" stroke="url(#greenGrad)" stroke-width="8" stroke-linecap="round" filter="url(#glow)"/>
+
+  <!-- Gold dot accent (like Arabic diacritic) -->
+  <circle cx="100" cy="52" r="5" fill="url(#goldGrad)" filter="url(#glow)"/>
+
+  <!-- Small gold decorative dots -->
+  <circle cx="78" cy="150" r="3" fill="url(#goldGrad)" opacity="0.7"/>
+  <circle cx="100" cy="155" r="3" fill="url(#goldGrad)" opacity="0.9"/>
+  <circle cx="122" cy="150" r="3" fill="url(#goldGrad)" opacity="0.7"/>
+
+  <!-- Corner geometric ornaments (Islamic geometric style) -->
+  <g opacity="0.25" stroke="url(#greenGrad)" stroke-width="1" fill="none">
+    <line x1="20" y1="20" x2="35" y2="20"/>
+    <line x1="20" y1="20" x2="20" y2="35"/>
+    <line x1="180" y1="20" x2="165" y2="20"/>
+    <line x1="180" y1="20" x2="180" y2="35"/>
+    <line x1="20" y1="180" x2="35" y2="180"/>
+    <line x1="20" y1="180" x2="20" y2="165"/>
+    <line x1="180" y1="180" x2="165" y2="180"/>
+    <line x1="180" y1="180" x2="180" y2="165"/>
+  </g>
 </svg>

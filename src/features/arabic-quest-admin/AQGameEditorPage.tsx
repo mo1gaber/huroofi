@@ -70,7 +70,7 @@ const GAME_TYPE_META: Record<
   GameType,
   { label: string; Icon: React.ElementType; color: string }
 > = {
-  flashcard: { label: 'بطاقات', Icon: BookOpen, color: '#D8B66C' },
+  flashcard: { label: 'بطاقات', Icon: BookOpen, color: '#10B981' },
   multiple_choice: { label: 'اختيار متعدد', Icon: CheckSquare, color: '#a78bfa' },
   word_order: { label: 'ترتيب كلمات', Icon: AlignLeft, color: '#34d399' },
   fill_blank: { label: 'أكمل الفراغ', Icon: PenLine, color: '#f87171' },
@@ -81,8 +81,8 @@ const GAME_TYPE_META: Record<
 // ─── Shared input style ───────────────────────────────────────────────────────
 
 const inputStyle: React.CSSProperties = {
-  background: '#292B2D',
-  border: '1px solid rgba(216,182,108,0.2)',
+  background: '#111E14',
+  border: '1px solid rgba(16,185,129,0.2)',
   borderRadius: 10,
   color: '#fff',
   padding: '10px 14px',
@@ -240,9 +240,9 @@ function ItemFormFields({ gameType, form, setForm }: ItemFormFieldsProps) {
                       name="correct_index"
                       checked={form.correct_index === i}
                       onChange={() => setForm((f) => ({ ...f, correct_index: i }))}
-                      style={{ accentColor: '#D8B66C', width: 16, height: 16 }}
+                      style={{ accentColor: '#10B981', width: 16, height: 16 }}
                     />
-                    <span style={{ color: form.correct_index === i ? '#D8B66C' : '#777', fontSize: 13, minWidth: 55 }}>
+                    <span style={{ color: form.correct_index === i ? '#10B981' : '#777', fontSize: 13, minWidth: 55 }}>
                       {form.correct_index === i ? '✓ صحيح' : `خيار ${i + 1}`}
                     </span>
                   </label>
@@ -422,8 +422,8 @@ function ItemModal({ gameSet, item, nextSortOrder, onClose, onSaved }: ItemModal
           exit={{ scale: 0.92, opacity: 0, y: 20 }}
           transition={{ type: 'spring', stiffness: 300, damping: 25 }}
           style={{
-            background: '#1a1c1e',
-            border: '1px solid rgba(216,182,108,0.15)',
+            background: '#0C1810',
+            border: '1px solid rgba(16,185,129,0.15)',
             borderRadius: 20,
             padding: 28,
             width: '100%',
@@ -450,7 +450,7 @@ function ItemModal({ gameSet, item, nextSortOrder, onClose, onSaved }: ItemModal
                 <meta.Icon size={16} style={{ color: meta.color }} />
               </div>
               <div>
-                <h2 style={{ color: '#D8B66C', fontWeight: 700, fontSize: 17, margin: 0 }}>
+                <h2 style={{ color: '#10B981', fontWeight: 700, fontSize: 17, margin: 0 }}>
                   {isEdit ? 'تعديل عنصر' : 'إضافة عنصر'}
                 </h2>
                 <p style={{ color: '#777', fontSize: 12, margin: '1px 0 0' }}>{meta.label}</p>
@@ -480,8 +480,8 @@ function ItemModal({ gameSet, item, nextSortOrder, onClose, onSaved }: ItemModal
                 onClick={onClose}
                 style={{
                   background: 'none',
-                  border: '1px solid rgba(216,182,108,0.4)',
-                  color: '#D8B66C',
+                  border: '1px solid rgba(16,185,129,0.4)',
+                  color: '#10B981',
                   borderRadius: 10,
                   padding: '9px 20px',
                   cursor: 'pointer',
@@ -494,9 +494,9 @@ function ItemModal({ gameSet, item, nextSortOrder, onClose, onSaved }: ItemModal
                 type="submit"
                 disabled={loading}
                 style={{
-                  background: '#D8B66C',
+                  background: '#10B981',
                   border: 'none',
-                  color: '#111315',
+                  color: '#060D09',
                   borderRadius: 10,
                   padding: '9px 24px',
                   cursor: loading ? 'not-allowed' : 'pointer',
@@ -551,7 +551,7 @@ function DeleteItemConfirm({ item, onClose, onDeleted }: DeleteItemConfirmProps)
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.9, opacity: 0 }}
           style={{
-            background: '#1a1c1e',
+            background: '#0C1810',
             border: '1px solid rgba(248,113,113,0.3)',
             borderRadius: 20,
             padding: 28,
@@ -570,8 +570,8 @@ function DeleteItemConfirm({ item, onClose, onDeleted }: DeleteItemConfirmProps)
               onClick={onClose}
               style={{
                 background: 'none',
-                border: '1px solid rgba(216,182,108,0.4)',
-                color: '#D8B66C',
+                border: '1px solid rgba(16,185,129,0.4)',
+                color: '#10B981',
                 borderRadius: 10,
                 padding: '9px 20px',
                 cursor: 'pointer',
@@ -651,9 +651,9 @@ function ItemCard({ item, gameType, index, total, onEdit, onDelete, onMoveUp, on
               <span
                 key={i}
                 style={{
-                  background: 'rgba(216,182,108,0.08)',
-                  border: '1px solid rgba(216,182,108,0.2)',
-                  color: '#D8B66C',
+                  background: 'rgba(16,185,129,0.08)',
+                  border: '1px solid rgba(16,185,129,0.2)',
+                  color: '#10B981',
                   borderRadius: 6,
                   padding: '2px 8px',
                   fontSize: 12,
@@ -695,8 +695,8 @@ function ItemCard({ item, gameType, index, total, onEdit, onDelete, onMoveUp, on
       exit={{ opacity: 0, y: -10 }}
       transition={{ delay: index * 0.03 }}
       style={{
-        background: '#1a1c1e',
-        border: '1px solid rgba(216,182,108,0.1)',
+        background: '#0C1810',
+        border: '1px solid rgba(16,185,129,0.1)',
         borderRadius: 14,
         padding: '14px 16px',
         display: 'flex',
@@ -710,13 +710,13 @@ function ItemCard({ item, gameType, index, total, onEdit, onDelete, onMoveUp, on
           width: 32,
           height: 32,
           borderRadius: 8,
-          background: 'rgba(216,182,108,0.1)',
-          border: '1px solid rgba(216,182,108,0.2)',
+          background: 'rgba(16,185,129,0.1)',
+          border: '1px solid rgba(16,185,129,0.2)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           flexShrink: 0,
-          color: '#D8B66C',
+          color: '#10B981',
           fontWeight: 700,
           fontSize: 13,
         }}
@@ -793,9 +793,9 @@ function ItemCard({ item, gameType, index, total, onEdit, onDelete, onMoveUp, on
             whileTap={{ scale: 0.9 }}
             onClick={onEdit}
             style={{
-              background: 'rgba(216,182,108,0.1)',
-              border: '1px solid rgba(216,182,108,0.3)',
-              color: '#D8B66C',
+              background: 'rgba(16,185,129,0.1)',
+              border: '1px solid rgba(16,185,129,0.3)',
+              color: '#10B981',
               borderRadius: 7,
               padding: '5px 7px',
               cursor: 'pointer',
@@ -931,15 +931,15 @@ export default function AQGameEditorPage() {
   if (loadingSet) {
     return (
       <AppShell>
-        <div style={{ minHeight: '100vh', background: '#111315', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ minHeight: '100vh', background: '#060D09', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
             style={{
               width: 36,
               height: 36,
-              border: '3px solid rgba(216,182,108,0.2)',
-              borderTop: '3px solid #D8B66C',
+              border: '3px solid rgba(16,185,129,0.2)',
+              borderTop: '3px solid #10B981',
               borderRadius: '50%',
             }}
           />
@@ -951,12 +951,12 @@ export default function AQGameEditorPage() {
   if (!gameSet) {
     return (
       <AppShell>
-        <div style={{ minHeight: '100vh', background: '#111315', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16 }}>
+        <div style={{ minHeight: '100vh', background: '#060D09', display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', gap: 16 }}>
           <AlertCircle size={40} style={{ color: '#f87171' }} />
           <p style={{ color: '#777', fontSize: 16 }}>لم يتم العثور على هذه اللعبة</p>
           <button
             onClick={() => navigate('/admin/aq-games')}
-            style={{ background: '#D8B66C', border: 'none', color: '#111', borderRadius: 10, padding: '10px 24px', cursor: 'pointer', fontWeight: 700 }}
+            style={{ background: '#10B981', border: 'none', color: '#111', borderRadius: 10, padding: '10px 24px', cursor: 'pointer', fontWeight: 700 }}
           >
             العودة
           </button>
@@ -972,7 +972,7 @@ export default function AQGameEditorPage() {
       <div
         style={{
           minHeight: '100vh',
-          background: '#111315',
+          background: '#060D09',
           padding: '32px 24px',
           fontFamily: 'inherit',
         }}
@@ -1058,8 +1058,8 @@ export default function AQGameEditorPage() {
         {gameSet.description && (
           <div
             style={{
-              background: '#1a1c1e',
-              border: '1px solid rgba(216,182,108,0.1)',
+              background: '#0C1810',
+              border: '1px solid rgba(16,185,129,0.1)',
               borderRadius: 12,
               padding: '12px 16px',
               marginBottom: 24,
@@ -1073,7 +1073,7 @@ export default function AQGameEditorPage() {
 
         {/* Items header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
-          <h2 style={{ color: '#D8B66C', fontWeight: 700, fontSize: 17, margin: 0 }}>
+          <h2 style={{ color: '#10B981', fontWeight: 700, fontSize: 17, margin: 0 }}>
             عناصر اللعبة
           </h2>
           <div style={{ display: 'flex', gap: 10 }}>
@@ -1109,9 +1109,9 @@ export default function AQGameEditorPage() {
               whileTap={{ scale: 0.97 }}
               onClick={() => setShowAddItem(true)}
               style={{
-                background: '#D8B66C',
+                background: '#10B981',
                 border: 'none',
-                color: '#111315',
+                color: '#060D09',
                 borderRadius: 10,
                 padding: '9px 18px',
                 cursor: 'pointer',
@@ -1137,8 +1137,8 @@ export default function AQGameEditorPage() {
               style={{
                 width: 30,
                 height: 30,
-                border: '3px solid rgba(216,182,108,0.2)',
-                borderTop: '3px solid #D8B66C',
+                border: '3px solid rgba(16,185,129,0.2)',
+                borderTop: '3px solid #10B981',
                 borderRadius: '50%',
                 margin: '0 auto',
               }}
@@ -1149,8 +1149,8 @@ export default function AQGameEditorPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             style={{
-              background: '#1a1c1e',
-              border: '2px dashed rgba(216,182,108,0.15)',
+              background: '#0C1810',
+              border: '2px dashed rgba(16,185,129,0.15)',
               borderRadius: 16,
               padding: 50,
               textAlign: 'center',
@@ -1163,9 +1163,9 @@ export default function AQGameEditorPage() {
             <button
               onClick={() => setShowAddItem(true)}
               style={{
-                background: 'rgba(216,182,108,0.1)',
-                border: '1px solid rgba(216,182,108,0.3)',
-                color: '#D8B66C',
+                background: 'rgba(16,185,129,0.1)',
+                border: '1px solid rgba(16,185,129,0.3)',
+                color: '#10B981',
                 borderRadius: 10,
                 padding: '10px 24px',
                 cursor: 'pointer',

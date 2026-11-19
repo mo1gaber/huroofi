@@ -73,7 +73,7 @@ const GAME_TYPES: {
 
 const LEVEL_COLORS: Record<string, string> = {
   beginner: '#4ade80',
-  intermediate: '#D8B66C',
+  intermediate: '#10B981',
   advanced: '#f87171',
 };
 
@@ -112,7 +112,7 @@ export default function GamesHubPage() {
   return (
     <StudentShell>
       <div
-        style={{ background: '#111315', minHeight: '100vh', paddingBottom: 40 }}
+        style={{ background: '#060D09', minHeight: '100vh', paddingBottom: 40 }}
       >
         {/* Header */}
         <div style={{ padding: '24px 16px 8px' }}>
@@ -120,7 +120,7 @@ export default function GamesHubPage() {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             style={{
-              color: '#D8B66C',
+              color: '#10B981',
               fontSize: 26,
               fontWeight: 700,
               margin: 0,
@@ -148,7 +148,7 @@ export default function GamesHubPage() {
                 width: 36,
                 height: 36,
                 border: '3px solid #333',
-                borderTopColor: '#D8B66C',
+                borderTopColor: '#10B981',
                 borderRadius: '50%',
               }}
             />
@@ -175,7 +175,7 @@ export default function GamesHubPage() {
                     padding: '0 4px',
                   }}
                 >
-                  <span style={{ color: '#D8B66C' }}>{section.icon}</span>
+                  <span style={{ color: '#10B981' }}>{section.icon}</span>
                   <span
                     style={{
                       color: '#fff',
@@ -250,7 +250,7 @@ function GameCard({
       transition={{ delay: index * 0.05 }}
       whileTap={{ scale: 0.98 }}
       style={{
-        background: '#1a1c1e',
+        background: '#0C1810',
         borderRadius: 14,
         padding: '14px 16px',
         display: 'flex',
@@ -321,7 +321,7 @@ function GameCard({
             marginTop: 6,
           }}
         >
-          <Star size={11} color="#D8B66C" fill="#D8B66C" />
+          <Star size={11} color="#10B981" fill="#10B981" />
           <span style={{ color: '#777', fontSize: 11 }}>
             {set.play_count.toLocaleString()} plays
           </span>
@@ -334,8 +334,8 @@ function GameCard({
         whileTap={{ scale: 0.94 }}
         onClick={onPlay}
         style={{
-          background: '#D8B66C',
-          color: '#111315',
+          background: '#10B981',
+          color: '#060D09',
           border: 'none',
           borderRadius: 10,
           padding: '10px 16px',
@@ -348,7 +348,7 @@ function GameCard({
           flexShrink: 0,
         }}
       >
-        <Play size={13} fill="#111315" />
+        <Play size={13} fill="#060D09" />
         Play
       </motion.button>
     </motion.div>

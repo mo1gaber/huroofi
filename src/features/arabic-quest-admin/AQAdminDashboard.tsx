@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { Users, BookOpen, Trophy, Zap, TrendingUp } from "lucide-react";
+import { Users, BookOpen, Trophy, Zap, TrendingUp, Gamepad2, Plus } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { AppShell } from "../../components/layout/AppShell";
 import { supabase } from "../../lib/supabase";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
@@ -17,7 +18,7 @@ function Stat({ icon: Icon, label, value, sub, color, delay = 0 }: any) {
     >
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
         <div>
-          <p style={{ fontSize: 11, color: "#6B7280", marginBottom: 6 }}>{label}</p>
+          <p style={{ fontSize: 12, color: "#6B7280", marginBottom: 6 }}>{label}</p>
           <p style={{ fontSize: 28, fontWeight: 800, color: "#F0FDF4", lineHeight: 1 }}>{value}</p>
           {sub && <p style={{ fontSize: 11, color: "#4B5563", marginTop: 4 }}>{sub}</p>}
         </div>
@@ -33,6 +34,9 @@ function Stat({ icon: Icon, label, value, sub, color, delay = 0 }: any) {
 }
 
 export default function AQAdminDashboard() {
+  const { i18n } = useTranslation();
+  const isAr = i18n.language === "ar";
+
   const { data: stats } = useQuery({
     queryKey: ["aq-admin-stats"],
     queryFn: async () => {
@@ -75,18 +79,49 @@ export default function AQAdminDashboard() {
               <TrendingUp size={24} color="#fff" />
             </div>
             <div>
-              <h1 style={{ fontSize: 20, fontWeight: 700, color: "#F0FDF4" }}>Huroofi Dashboard</h1>
-              <p style={{ fontSize: 13, color: "#6B7280" }}>حروفي — Arabic Learning Platform</p>
+              <h1 style={{
+                fontSize: 22, fontWeight: 700, color: "#F0FDF4",
+                fontFamily: isAr ? '"Noto Naskh Arabic", serif' : '"Noto Serif SC", serif',
+              }}>
+                {isAr ? "لوحة تحكم حروفي" : "حروفي 控制台"}
+              </h1>
+              <p style={{ fontSize: 13, color: "#6B7280" }}>
+                {isAr ? "المنصة التفاعلية لتعليم اللغة العربية" : "面向中文母语者的互动阿拉伯语学习平台"}
+              </p>
             </div>
           </div>
         </motion.div>
 
         {/* Stats */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginBottom: 24 }}>
-          <Stat icon={Users}    label="Total Students"   value={stats?.students ?? "—"}   color="#10B981" delay={0.05} />
-          <Stat icon={BookOpen} label="Published Courses" value={stats?.courses ?? "—"}    color="#F59E0B" delay={0.1}  />
-          <Stat icon={Trophy}   label="Active Challenges" value={stats?.challenges ?? "—"} color="#FB923C" delay={0.15} />
-          <Stat icon={Zap}      label="Game Sessions"     value={stats?.sessions ?? "—"}   color="#34D399" delay={0.2}  />
+          <Stat
+            icon={Users}
+            label={isAr ? "إجمالي الطلاب" : "注册学生总数"}
+            value={stats?.students ?? "—"}
+            color="#10B981"
+            delay={0.05}
+          />
+          <Stat
+            icon={BookOpen}
+            label={isAr ? "الدورات المنشورة" : "已发布课程"}
+            value={stats?.courses ?? "—"}
+            color="#F59E0B"
+            delay={0.1}
+          />
+          <Stat
+            icon={Trophy}
+            label={isAr ? "التحديات النشطة" : "进行中的挑战"}
+            value={stats?.challenges ?? "—"}
+            color="#FB923C"
+            delay={0.15}
+          />
+          <Stat
+            icon={Zap}
+            label={isAr ? "جلسات الألعاب" : "完成游戏次数"}
+            value={stats?.sessions ?? "—"}
+            color="#34D399"
+            delay={0.2}
+          />
         </div>
 
         {/* Chart */}
@@ -97,53 +132,76 @@ export default function AQAdminDashboard() {
             borderRadius: "1rem", padding: "1.25rem", marginBottom: 24,
           }}
         >
-          <h2 style={{ fontSize: 15, fontWeight: 600, color: "#F0FDF4", marginBottom: 16 }}>Top Students by XP</h2>
-          {topStudents && topStudents.length > 0 ? (
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={topStudents} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                <XAxis dataKey="name" tick={{ fill: "#6B7280", fontSize: 11 }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fill: "#6B7280", fontSize: 10 }} axisLine={false} tickLine={false} />
+          <h2 style={{
+            fontSize: 15, fontWeight: 600, color: "#F0FDF4", marginBottom: 16,
+            fontFamily: isAr ? '"Noto Naskh Arabic", serif' : '"Noto Serif SC", serif',
+          }}>
+            {isAr ? "المتصدرون حسب النقاط (XP)" : "经验值排行榜 (XP)"}
+          </h2>
+          <div style={{ height: 200 }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={topStudents ?? []} margin={{ top: 5, right: 10, left: -20, bottom: 5 }}>
+                <XAxis dataKey="name" stroke="#4B5563" fontSize={11} tickLine={false} />
+                <YAxis stroke="#4B5563" fontSize={11} tickLine={false} />
                 <Tooltip
-                  contentStyle={{ background: "#0C1810", border: "1px solid rgba(16,185,129,0.2)", borderRadius: 8, color: "#F0FDF4" }}
-                  cursor={{ fill: "rgba(16,185,129,0.06)" }}
+                  contentStyle={{ background: "#0C1810", border: "1px solid rgba(16,185,129,0.3)", borderRadius: 8, color: "#F0FDF4" }}
+                  formatter={(val: any) => [`${val} XP`, isAr ? "النقاط" : "经验值"]}
                 />
-                <Bar dataKey="xp" radius={[6,6,0,0]}>
-                  {(topStudents ?? []).map((_: any, i: number) => (
-                    <Cell key={i} fill={i === 0 ? "#F59E0B" : i === 1 ? "#34D399" : "#10B981"} />
+                <Bar dataKey="xp" radius={[6, 6, 0, 0]}>
+                  {(topStudents ?? []).map((_, i) => (
+                    <Cell key={i} fill={i === 0 ? "#F59E0B" : "#10B981"} />
                   ))}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
-          ) : (
-            <div style={{ height: 200, display: "flex", alignItems: "center", justifyContent: "center", color: "#4B5563", fontSize: 13 }}>
-              No student data yet
-            </div>
-          )}
-        </motion.div>
-
-        {/* Quick links */}
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
-          <h2 style={{ fontSize: 15, fontWeight: 600, color: "#F0FDF4", marginBottom: 12 }}>Quick Actions</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10 }}>
-            {[
-              { label: "Manage Students", path: "/admin/aq-students", icon: Users, color: "#10B981" },
-              { label: "Manage Courses",  path: "/admin/aq-courses",  icon: BookOpen, color: "#F59E0B" },
-              { label: "Challenges",      path: "/admin/aq-challenges", icon: Trophy, color: "#FB923C" },
-            ].map(({ label, path, icon: Icon, color }) => (
-              <Link key={path} to={path} style={{ textDecoration: "none" }}>
-                <div style={{
-                  background: `${color}08`, border: `1px solid ${color}25`,
-                  borderRadius: "0.875rem", padding: "1rem",
-                  display: "flex", alignItems: "center", gap: 10,
-                  transition: "background 0.15s",
-                }}>
-                  <Icon size={18} color={color} />
-                  <span style={{ fontSize: 13, fontWeight: 600, color: "#F0FDF4" }}>{label}</span>
-                </div>
-              </Link>
-            ))}
           </div>
         </motion.div>
+
+        {/* Quick Actions */}
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+          <h2 style={{
+            fontSize: 15, fontWeight: 600, color: "#F0FDF4", marginBottom: 12,
+            fontFamily: isAr ? '"Noto Naskh Arabic", serif' : '"Noto Serif SC", serif',
+          }}>
+            {isAr ? "إجراءات سريعة" : "快捷操作"}
+          </h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10 }}>
+            <Link to="/admin/aq-games" style={{ textDecoration: "none" }}>
+              <div style={{
+                background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)",
+                borderRadius: "0.875rem", padding: "1rem", display: "flex", alignItems: "center", gap: 10,
+              }}>
+                <Gamepad2 size={20} color="#10B981" />
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#34D399" }}>
+                  {isAr ? "إدارة الألعاب الستة" : "管理6款互动游戏"}
+                </span>
+              </div>
+            </Link>
+            <Link to="/admin/aq-courses" style={{ textDecoration: "none" }}>
+              <div style={{
+                background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)",
+                borderRadius: "0.875rem", padding: "1rem", display: "flex", alignItems: "center", gap: 10,
+              }}>
+                <BookOpen size={20} color="#F59E0B" />
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#FCD34D" }}>
+                  {isAr ? "إدارة الدورات" : "管理课程内容"}
+                </span>
+              </div>
+            </Link>
+            <Link to="/admin/aq-students" style={{ textDecoration: "none" }}>
+              <div style={{
+                background: "rgba(16,185,129,0.06)", border: "1px solid rgba(16,185,129,0.15)",
+                borderRadius: "0.875rem", padding: "1rem", display: "flex", alignItems: "center", gap: 10,
+              }}>
+                <Users size={20} color="#10B981" />
+                <span style={{ fontSize: 13, fontWeight: 600, color: "#9CA3AF" }}>
+                  {isAr ? "عرض قائمة الطلاب" : "查看学生档案"}
+                </span>
+              </div>
+            </Link>
+          </div>
+        </motion.div>
+
       </div>
     </AppShell>
   );

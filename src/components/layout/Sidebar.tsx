@@ -1,6 +1,7 @@
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, Users, BookOpen, Trophy, BarChart3, Gamepad2, X, LogOut } from "lucide-react";
+import { Home, Users, BookOpen, Trophy, BarChart3, Gamepad2, X, LogOut, Globe } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useAuthStore } from "../../store/authStore";
 import { useAuth } from "../../providers/AuthProvider";
 import { cn } from "../../utils";
@@ -9,12 +10,12 @@ import { HuroofiLogo } from "../brand/HuroofiLogo";
 interface SidebarProps { isOpen: boolean; onClose: () => void; }
 
 const adminNav = [
-  { icon: Home,      label: "Dashboard",  labelAr: "الرئيسية",   path: "/admin" },
-  { icon: Users,     label: "Students",   labelAr: "الطلاب",     path: "/admin/aq-students" },
-  { icon: BookOpen,  label: "Courses",    labelAr: "الدورات",    path: "/admin/aq-courses" },
-  { icon: Trophy,    label: "Challenges", labelAr: "التحديات",   path: "/admin/aq-challenges" },
-  { icon: Gamepad2,  label: "Games",      labelAr: "الألعاب",    path: "/admin/aq-games" },
-  { icon: BarChart3, label: "Analytics",  labelAr: "التحليلات",  path: "/admin/analytics" },
+  { icon: Home,      labelAr: "الرئيسية",   labelZh: "控制面板", path: "/admin" },
+  { icon: Users,     labelAr: "الطلاب",     labelZh: "学生管理", path: "/admin/aq-students" },
+  { icon: BookOpen,  labelAr: "الدورات",    labelZh: "课程管理", path: "/admin/aq-courses" },
+  { icon: Trophy,    labelAr: "التحديات",   labelZh: "每周挑战", path: "/admin/aq-challenges" },
+  { icon: Gamepad2,  labelAr: "الألعاب",    labelZh: "游戏管理", path: "/admin/aq-games" },
+  { icon: BarChart3, labelAr: "التحليلات",  labelZh: "数据分析", path: "/admin/analytics" },
 ];
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
@@ -22,6 +23,15 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const { i18n } = useTranslation();
+
+  const isAr = i18n.language === "ar";
+
+  function toggleLanguage() {
+    const next = isAr ? "zh" : "ar";
+    localStorage.setItem("aq-language", next);
+    i18n.changeLanguage(next);
+  }
 
   async function handleSignOut() {
     await signOut();
@@ -57,10 +67,35 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
           </button>
         </div>
 
+        {/* Language switch button */}
+        <div style={{ padding: "0.75rem 0.75rem 0.25rem" }}>
+          <button
+            onClick={toggleLanguage}
+            style={{
+              width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between",
+              padding: "0.5rem 0.75rem", borderRadius: "0.6rem",
+              background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)",
+              color: "#10B981", cursor: "pointer", fontSize: 12, fontWeight: 600,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <Globe size={14} />
+              <span>{isAr ? "اللغة: العربية" : "语言: 中文"}</span>
+            </div>
+            <span style={{
+              fontSize: 11, background: "rgba(16,185,129,0.15)", padding: "2px 6px",
+              borderRadius: 4, color: "#34D399",
+            }}>
+              {isAr ? "中文" : "عربي"}
+            </span>
+          </button>
+        </div>
+
         {/* Nav */}
         <nav style={{ flex: 1, overflowY: "auto", padding: "0.75rem 0.5rem" }}>
-          {adminNav.map(({ icon: Icon, label, path }) => {
+          {adminNav.map(({ icon: Icon, labelAr, labelZh, path }) => {
             const active = location.pathname === path || (path !== "/admin" && location.pathname.startsWith(path));
+            const label = isAr ? labelAr : labelZh;
             return (
               <Link
                 key={path}
@@ -77,6 +112,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
                   transition: "all 0.15s",
                   fontWeight: active ? 600 : 400,
                   fontSize: 14,
+                  fontFamily: isAr ? '"Noto Naskh Arabic", serif' : '"Noto Serif SC", serif',
                 }}
               >
                 <Icon size={18} />
@@ -107,8 +143,15 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             style={{ width: 28, height: 28, objectFit: "contain", opacity: 0.85 }}
           />
           <div>
-            <p style={{ color: "#6B7280", fontSize: 9, marginBottom: 1 }}>Powered by</p>
-            <p style={{ color: "#9CA3AF", fontSize: 11, fontWeight: 600 }}>مركز بيان</p>
+            <p style={{ color: "#6B7280", fontSize: 9, marginBottom: 1 }}>
+              {isAr ? "بدعم ورعاية" : "技术支持"}
+            </p>
+            <p style={{
+              color: "#9CA3AF", fontSize: 11, fontWeight: 600,
+              fontFamily: isAr ? '"Noto Naskh Arabic", serif' : '"Noto Serif SC", serif',
+            }}>
+              {isAr ? "مركز بيان للغات" : "百言教育 (Bayan)"}
+            </p>
           </div>
         </div>
 
@@ -129,9 +172,11 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <p style={{ color: "#F0FDF4", fontSize: 13, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                {user?.full_name ?? "Admin"}
+                {user?.full_name ?? (isAr ? "المدير" : "管理员")}
               </p>
-              <p style={{ color: "#10B981", fontSize: 11 }}>Admin</p>
+              <p style={{ color: "#10B981", fontSize: 11 }}>
+                {isAr ? "مدير النظام" : "系统管理员"}
+              </p>
             </div>
           </div>
           <button
@@ -144,7 +189,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             }}
           >
             <LogOut size={15} />
-            <span>Sign Out</span>
+            <span>{isAr ? "تسجيل الخروج" : "退出登录"}</span>
           </button>
         </div>
       </aside>

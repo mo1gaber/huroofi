@@ -46,7 +46,7 @@ function CreateChallengeModal({ onClose, onSuccess }: { onClose: () => void; onS
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         className="w-full max-w-md card-dark p-6"
-        style={{ borderColor: 'rgba(216,182,108,0.3)' }}
+        style={{ borderColor: 'rgba(16,185,129,0.3)' }}
       >
         <h2 className="text-lg font-bold mb-5 text-white" style={{ fontFamily: '"Noto Serif SC", serif' }}>
           创建每周挑战
@@ -134,8 +134,8 @@ function ChallengeCard({ challenge, onActivate, onDeclareWinner }: {
     <div className="card-dark overflow-hidden mb-3">
       <button onClick={() => setExpanded(v => !v)} className="w-full flex items-center gap-3 p-4 text-left">
         <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{ background: 'rgba(216,182,108,0.12)' }}>
-          <Trophy className="h-5 w-5" style={{ color: '#D8B66C' }} />
+          style={{ background: 'rgba(16,185,129,0.12)' }}>
+          <Trophy className="h-5 w-5" style={{ color: '#10B981' }} />
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold text-white truncate">{challenge.title_zh}</p>
@@ -170,22 +170,22 @@ function ChallengeCard({ challenge, onActivate, onDeclareWinner }: {
             {/* Participants leaderboard */}
             {participants.length > 0 && (
               <div>
-                <p className="text-xs font-semibold mb-2" style={{ color: '#D8B66C' }}>
+                <p className="text-xs font-semibold mb-2" style={{ color: '#10B981' }}>
                   参与者排行 ({participants.length})
                 </p>
                 <div className="space-y-1.5">
                   {participants.slice(0, 5).map((p: any, i: number) => (
                     <div key={p.id} className="flex items-center gap-2 py-1">
-                      <span className="w-5 text-xs text-center" style={{ color: i < 3 ? '#D8B66C' : '#555' }}>
+                      <span className="w-5 text-xs text-center" style={{ color: i < 3 ? '#10B981' : '#555' }}>
                         {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}
                       </span>
                       <span className="text-sm flex-1 text-white">{p.profiles?.full_name}</span>
-                      <span className="text-xs font-bold" style={{ color: '#D8B66C' }}>{p.score} pts</span>
+                      <span className="text-xs font-bold" style={{ color: '#10B981' }}>{p.score} pts</span>
                       {i === 0 && !challenge.winner_id && (
                         <button
                           onClick={() => onDeclareWinner(challenge.id, p.student_id)}
                           className="text-xs px-2 py-0.5 rounded-lg flex items-center gap-1"
-                          style={{ background: 'rgba(216,182,108,0.15)', color: '#D8B66C', border: '1px solid rgba(216,182,108,0.3)' }}
+                          style={{ background: 'rgba(16,185,129,0.15)', color: '#10B981', border: '1px solid rgba(16,185,129,0.3)' }}
                         >
                           <Crown className="h-3 w-3" /> 宣布获胜
                         </button>

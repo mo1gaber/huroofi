@@ -80,8 +80,8 @@ function StatusBadge({ published }: { published: boolean }) {
     <span
       className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium"
       style={{
-        backgroundColor: published ? 'rgba(216,182,108,0.15)' : 'rgba(119,119,119,0.15)',
-        color: published ? '#D8B66C' : '#777777',
+        backgroundColor: published ? 'rgba(16,185,129,0.15)' : 'rgba(119,119,119,0.15)',
+        color: published ? '#10B981' : '#777777',
       }}
     >
       {published ? <Eye size={11} /> : <EyeOff size={11} />}
@@ -120,15 +120,15 @@ function CourseRow({ course, onToggle }: { course: Course; onToggle: () => void 
   return (
     <div
       className="card-dark mb-3 overflow-hidden"
-      style={{ borderColor: 'rgba(216,182,108,0.2)' }}
+      style={{ borderColor: 'rgba(16,185,129,0.2)' }}
     >
       {/* Course header */}
       <div className="flex items-center gap-4 p-4">
         <div
           className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
-          style={{ backgroundColor: 'rgba(216,182,108,0.12)' }}
+          style={{ backgroundColor: 'rgba(16,185,129,0.12)' }}
         >
-          <BookOpen size={22} style={{ color: '#D8B66C' }} />
+          <BookOpen size={22} style={{ color: '#10B981' }} />
         </div>
 
         <div className="flex-1 min-w-0">
@@ -146,7 +146,7 @@ function CourseRow({ course, onToggle }: { course: Course; onToggle: () => void 
             <span><Layers size={10} className="inline mr-1" />{course.level_count} 个级别</span>
             {course.is_free
               ? <span style={{ color: '#4ade80' }}>免费</span>
-              : <span style={{ color: '#D8B66C' }}><Lock size={10} className="inline mr-1" />订阅</span>
+              : <span style={{ color: '#10B981' }}><Lock size={10} className="inline mr-1" />订阅</span>
             }
           </div>
         </div>
@@ -163,7 +163,7 @@ function CourseRow({ course, onToggle }: { course: Course; onToggle: () => void 
           >
             {course.is_published
               ? <EyeOff size={15} style={{ color: '#777' }} />
-              : <Eye size={15} style={{ color: '#D8B66C' }} />
+              : <Eye size={15} style={{ color: '#10B981' }} />
             }
           </button>
 
@@ -174,7 +174,7 @@ function CourseRow({ course, onToggle }: { course: Course; onToggle: () => void 
             style={{ backgroundColor: 'rgba(255,255,255,0.05)' }}
           >
             {expanded
-              ? <ChevronUp size={15} style={{ color: '#D8B66C' }} />
+              ? <ChevronUp size={15} style={{ color: '#10B981' }} />
               : <ChevronDown size={15} style={{ color: '#777' }} />
             }
           </button>
@@ -191,7 +191,7 @@ function CourseRow({ course, onToggle }: { course: Course; onToggle: () => void 
             className="overflow-hidden"
           >
             <div className="border-t px-4 pb-4 pt-3 space-y-2"
-              style={{ borderColor: 'rgba(216,182,108,0.1)' }}>
+              style={{ borderColor: 'rgba(16,185,129,0.1)' }}>
               <p className="text-xs font-semibold mb-3" style={{ color: '#777' }}>课程级别</p>
               {!levels
                 ? <p className="text-sm" style={{ color: '#555' }}>加载中…</p>
@@ -206,7 +206,7 @@ function CourseRow({ course, onToggle }: { course: Course; onToggle: () => void 
                       <div className="flex items-center gap-3">
                         <div
                           className="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold"
-                          style={{ backgroundColor: 'rgba(216,182,108,0.1)', color: '#D8B66C' }}
+                          style={{ backgroundColor: 'rgba(16,185,129,0.1)', color: '#10B981' }}
                         >
                           {level.level_number}
                         </div>
@@ -226,7 +226,7 @@ function CourseRow({ course, onToggle }: { course: Course; onToggle: () => void 
                         >
                           {level.is_published
                             ? <EyeOff size={13} style={{ color: '#777' }} />
-                            : <Eye size={13} style={{ color: '#D8B66C' }} />
+                            : <Eye size={13} style={{ color: '#10B981' }} />
                           }
                         </button>
                       </div>
@@ -302,14 +302,14 @@ export default function AQCoursesPage() {
             <div
               key={label}
               className="card-dark p-4 rounded-xl"
-              style={{ borderColor: 'rgba(216,182,108,0.15)' }}
+              style={{ borderColor: 'rgba(16,185,129,0.15)' }}
             >
               <div className="flex items-center gap-3">
                 <div
                   className="w-10 h-10 rounded-xl flex items-center justify-center"
-                  style={{ backgroundColor: 'rgba(216,182,108,0.1)' }}
+                  style={{ backgroundColor: 'rgba(16,185,129,0.1)' }}
                 >
-                  <Icon size={18} style={{ color: '#D8B66C' }} />
+                  <Icon size={18} style={{ color: '#10B981' }} />
                 </div>
                 <div>
                   <p className="text-2xl font-bold text-white">{value}</p>
@@ -325,7 +325,7 @@ export default function AQCoursesPage() {
           <div className="space-y-3">
             {[1, 2].map(i => (
               <div key={i} className="card-dark p-4 h-20 animate-pulse rounded-xl"
-                style={{ borderColor: 'rgba(216,182,108,0.1)' }} />
+                style={{ borderColor: 'rgba(16,185,129,0.1)' }} />
             ))}
           </div>
         ) : (courses?.length ?? 0) === 0 ? (
@@ -351,9 +351,9 @@ export default function AQCoursesPage() {
         {/* Info box */}
         <div
           className="mt-6 p-4 rounded-xl text-sm"
-          style={{ backgroundColor: 'rgba(216,182,108,0.08)', border: '1px solid rgba(216,182,108,0.2)' }}
+          style={{ backgroundColor: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.2)' }}
         >
-          <p className="font-semibold mb-1" style={{ color: '#D8B66C' }}>📋 管理说明</p>
+          <p className="font-semibold mb-1" style={{ color: '#10B981' }}>📋 管理说明</p>
           <ul className="space-y-1" style={{ color: '#B8B8B8' }}>
             <li>• 点击眼睛图标可切换课程或级别的发布状态</li>
             <li>• 未发布的内容对学员不可见</li>

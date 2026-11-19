@@ -48,7 +48,7 @@ const GAME_TYPE_META: Record<
   GameType,
   { label: string; Icon: React.ElementType; color: string }
 > = {
-  flashcard: { label: 'بطاقات', Icon: BookOpen, color: '#D8B66C' },
+  flashcard: { label: 'بطاقات', Icon: BookOpen, color: '#10B981' },
   multiple_choice: { label: 'اختيار متعدد', Icon: CheckSquare, color: '#a78bfa' },
   word_order: { label: 'ترتيب كلمات', Icon: AlignLeft, color: '#34d399' },
   fill_blank: { label: 'أكمل الفراغ', Icon: PenLine, color: '#f87171' },
@@ -94,8 +94,8 @@ function CreateGameModal({ onClose, onCreated }: CreateGameModalProps) {
   };
 
   const inputStyle: React.CSSProperties = {
-    background: '#292B2D',
-    border: '1px solid rgba(216,182,108,0.2)',
+    background: '#111E14',
+    border: '1px solid rgba(16,185,129,0.2)',
     borderRadius: 10,
     color: '#fff',
     padding: '10px 14px',
@@ -120,8 +120,8 @@ function CreateGameModal({ onClose, onCreated }: CreateGameModalProps) {
           exit={{ scale: 0.92, opacity: 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 25 }}
           style={{
-            background: '#1a1c1e',
-            border: '1px solid rgba(216,182,108,0.15)',
+            background: '#0C1810',
+            border: '1px solid rgba(16,185,129,0.15)',
             borderRadius: 20,
             padding: 28,
             width: '100%',
@@ -130,7 +130,7 @@ function CreateGameModal({ onClose, onCreated }: CreateGameModalProps) {
           onClick={(e) => e.stopPropagation()}
         >
           <div className="flex items-center justify-between mb-6">
-            <h2 style={{ color: '#D8B66C', fontWeight: 700, fontSize: 18 }}>
+            <h2 style={{ color: '#10B981', fontWeight: 700, fontSize: 18 }}>
               إنشاء لعبة جديدة
             </h2>
             <button
@@ -181,7 +181,7 @@ function CreateGameModal({ onClose, onCreated }: CreateGameModalProps) {
                     dir="rtl"
                   >
                     {(Object.keys(GAME_TYPE_META) as GameType[]).map((gt) => (
-                      <option key={gt} value={gt} style={{ background: '#292B2D' }}>
+                      <option key={gt} value={gt} style={{ background: '#111E14' }}>
                         {GAME_TYPE_META[gt].label}
                       </option>
                     ))}
@@ -204,7 +204,7 @@ function CreateGameModal({ onClose, onCreated }: CreateGameModalProps) {
                     onChange={(e) => setForm({ ...form, level: Number(e.target.value) })}
                   >
                     {LEVELS.map((l) => (
-                      <option key={l} value={l} style={{ background: '#292B2D' }}>
+                      <option key={l} value={l} style={{ background: '#111E14' }}>
                         المستوى {l}
                       </option>
                     ))}
@@ -227,8 +227,8 @@ function CreateGameModal({ onClose, onCreated }: CreateGameModalProps) {
                 onClick={onClose}
                 style={{
                   background: 'none',
-                  border: '1px solid rgba(216,182,108,0.4)',
-                  color: '#D8B66C',
+                  border: '1px solid rgba(16,185,129,0.4)',
+                  color: '#10B981',
                   borderRadius: 10,
                   padding: '9px 20px',
                   cursor: 'pointer',
@@ -241,9 +241,9 @@ function CreateGameModal({ onClose, onCreated }: CreateGameModalProps) {
                 type="submit"
                 disabled={loading}
                 style={{
-                  background: '#D8B66C',
+                  background: '#10B981',
                   border: 'none',
-                  color: '#111315',
+                  color: '#060D09',
                   borderRadius: 10,
                   padding: '9px 24px',
                   cursor: loading ? 'not-allowed' : 'pointer',
@@ -296,7 +296,7 @@ function DeleteConfirmModal({ game, onClose, onDeleted }: DeleteConfirmProps) {
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.9, opacity: 0 }}
           style={{
-            background: '#1a1c1e',
+            background: '#0C1810',
             border: '1px solid rgba(248,113,113,0.3)',
             borderRadius: 20,
             padding: 28,
@@ -317,8 +317,8 @@ function DeleteConfirmModal({ game, onClose, onDeleted }: DeleteConfirmProps) {
               onClick={onClose}
               style={{
                 background: 'none',
-                border: '1px solid rgba(216,182,108,0.4)',
-                color: '#D8B66C',
+                border: '1px solid rgba(16,185,129,0.4)',
+                color: '#10B981',
                 borderRadius: 10,
                 padding: '9px 20px',
                 cursor: 'pointer',
@@ -408,9 +408,9 @@ function GameRow({ game, onEdit, onDelete, onTogglePublish, index }: GameRowProp
       <td style={{ padding: '14px 16px' }}>
         <span
           style={{
-            background: 'rgba(216,182,108,0.12)',
-            border: '1px solid rgba(216,182,108,0.3)',
-            color: '#D8B66C',
+            background: 'rgba(16,185,129,0.12)',
+            border: '1px solid rgba(16,185,129,0.3)',
+            color: '#10B981',
             borderRadius: 6,
             padding: '3px 10px',
             fontSize: 13,
@@ -459,9 +459,9 @@ function GameRow({ game, onEdit, onDelete, onTogglePublish, index }: GameRowProp
             whileTap={{ scale: 0.95 }}
             onClick={() => onEdit(game)}
             style={{
-              background: 'rgba(216,182,108,0.1)',
-              border: '1px solid rgba(216,182,108,0.3)',
-              color: '#D8B66C',
+              background: 'rgba(16,185,129,0.1)',
+              border: '1px solid rgba(16,185,129,0.3)',
+              color: '#10B981',
               borderRadius: 8,
               padding: '7px 10px',
               cursor: 'pointer',
@@ -535,8 +535,8 @@ export default function AQGamesPage() {
   });
 
   const selectStyle: React.CSSProperties = {
-    background: '#292B2D',
-    border: '1px solid rgba(216,182,108,0.2)',
+    background: '#111E14',
+    border: '1px solid rgba(16,185,129,0.2)',
     borderRadius: 10,
     color: '#fff',
     padding: '8px 32px 8px 12px',
@@ -551,7 +551,7 @@ export default function AQGamesPage() {
       <div
         style={{
           minHeight: '100vh',
-          background: '#111315',
+          background: '#060D09',
           padding: '32px 24px',
           fontFamily: 'inherit',
         }}
@@ -564,14 +564,14 @@ export default function AQGamesPage() {
                 width: 46,
                 height: 46,
                 borderRadius: 14,
-                background: 'rgba(216,182,108,0.12)',
-                border: '1px solid rgba(216,182,108,0.3)',
+                background: 'rgba(16,185,129,0.12)',
+                border: '1px solid rgba(16,185,129,0.3)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Gamepad2 size={22} style={{ color: '#D8B66C' }} />
+              <Gamepad2 size={22} style={{ color: '#10B981' }} />
             </div>
             <div>
               <h1 style={{ color: '#fff', fontWeight: 800, fontSize: 22, margin: 0 }}>
@@ -588,9 +588,9 @@ export default function AQGamesPage() {
             whileTap={{ scale: 0.97 }}
             onClick={() => setShowCreate(true)}
             style={{
-              background: '#D8B66C',
+              background: '#10B981',
               border: 'none',
-              color: '#111315',
+              color: '#060D09',
               borderRadius: 12,
               padding: '10px 20px',
               fontWeight: 700,
@@ -615,9 +615,9 @@ export default function AQGamesPage() {
               onChange={(e) => setFilterType(e.target.value as GameType | 'all')}
               dir="rtl"
             >
-              <option value="all" style={{ background: '#292B2D' }}>كل الأنواع</option>
+              <option value="all" style={{ background: '#111E14' }}>كل الأنواع</option>
               {(Object.keys(GAME_TYPE_META) as GameType[]).map((gt) => (
-                <option key={gt} value={gt} style={{ background: '#292B2D' }}>
+                <option key={gt} value={gt} style={{ background: '#111E14' }}>
                   {GAME_TYPE_META[gt].label}
                 </option>
               ))}
@@ -631,9 +631,9 @@ export default function AQGamesPage() {
               value={filterLevel}
               onChange={(e) => setFilterLevel(e.target.value === 'all' ? 'all' : Number(e.target.value))}
             >
-              <option value="all" style={{ background: '#292B2D' }}>كل المستويات</option>
+              <option value="all" style={{ background: '#111E14' }}>كل المستويات</option>
               {LEVELS.map((l) => (
-                <option key={l} value={l} style={{ background: '#292B2D' }}>المستوى {l}</option>
+                <option key={l} value={l} style={{ background: '#111E14' }}>المستوى {l}</option>
               ))}
             </select>
             <ChevronDown size={13} style={{ position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)', color: '#777', pointerEvents: 'none' }} />
@@ -664,8 +664,8 @@ export default function AQGamesPage() {
         {/* Table */}
         <div
           style={{
-            background: '#1a1c1e',
-            border: '1px solid rgba(216,182,108,0.1)',
+            background: '#0C1810',
+            border: '1px solid rgba(16,185,129,0.1)',
             borderRadius: 20,
             overflow: 'hidden',
           }}
@@ -678,8 +678,8 @@ export default function AQGamesPage() {
                 style={{
                   width: 32,
                   height: 32,
-                  border: '3px solid rgba(216,182,108,0.2)',
-                  borderTop: '3px solid #D8B66C',
+                  border: '3px solid rgba(16,185,129,0.2)',
+                  borderTop: '3px solid #10B981',
                   borderRadius: '50%',
                   margin: '0 auto',
                 }}
@@ -747,8 +747,8 @@ export default function AQGamesPage() {
                   key={gt}
                   whileHover={{ y: -2 }}
                   style={{
-                    background: '#1a1c1e',
-                    border: '1px solid rgba(216,182,108,0.1)',
+                    background: '#0C1810',
+                    border: '1px solid rgba(16,185,129,0.1)',
                     borderRadius: 14,
                     padding: '16px 18px',
                     display: 'flex',

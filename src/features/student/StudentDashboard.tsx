@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { Zap, Flame, BookOpen, Trophy, ChevronRight, Star, Gamepad2 } from "lucide-react";
+import { Zap, Flame, BookOpen, Trophy, ChevronRight, Star, Gamepad2, Globe } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { StudentShell } from "../../components/layout/StudentShell";
@@ -34,7 +34,12 @@ export default function StudentDashboard() {
   const { user } = useAuthStore();
   const { i18n } = useTranslation();
   const isAr = i18n.language === "ar";
-  const isZh = i18n.language === "zh";
+
+  function toggleLanguage() {
+    const next = isAr ? "zh" : "ar";
+    localStorage.setItem("aq-language", next);
+    i18n.changeLanguage(next);
+  }
 
   const { data: profile } = useQuery({
     queryKey: ["aq-dash-profile", user?.id],
@@ -67,7 +72,7 @@ export default function StudentDashboard() {
   const xp = profile?.xp_total ?? 0;
   const streak = profile?.current_streak ?? 0;
   const name = user?.full_name ?? profile?.full_name ?? "";
-  const greeting = isAr ? `مرحباً، ${name}` : isZh ? `你好，${name}` : `Hello, ${name}`;
+  const greeting = isAr ? `مرحباً، ${name}` : `你好，${name}`;
 
   return (
     <StudentShell>
@@ -78,7 +83,7 @@ export default function StudentDashboard() {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div>
               <p style={{ fontSize: 13, color: "#6B7280" }}>
-                {isAr ? "استمر في التعلم!" : isZh ? "继续学习！" : "Keep learning!"}
+                {isAr ? "استمر في التعلم!" : "继续学习！"}
               </p>
               <h1 style={{
                 fontSize: 20, fontWeight: 700, color: "#F0FDF4",
@@ -87,14 +92,29 @@ export default function StudentDashboard() {
                 {greeting} 👋
               </h1>
             </div>
-            <div style={{
-              width: 42, height: 42, borderRadius: "50%",
-              background: "linear-gradient(135deg,#10B981,#059669)",
-              display: "flex", alignItems: "center", justifyContent: "center",
-              fontWeight: 700, fontSize: 18, color: "#fff",
-              boxShadow: "0 4px 14px rgba(16,185,129,0.4)",
-            }}>
-              {name[0] ?? "?"}
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <button
+                onClick={toggleLanguage}
+                title={isAr ? "التبديل إلى الصينية" : "切换为阿拉伯语"}
+                style={{
+                  padding: "6px 12px", borderRadius: "0.75rem",
+                  background: "rgba(16,185,129,0.1)", border: "1px solid rgba(16,185,129,0.25)",
+                  color: "#10B981", cursor: "pointer", fontSize: 12, fontWeight: 700,
+                  display: "flex", alignItems: "center", gap: 4,
+                }}
+              >
+                <Globe size={13} />
+                <span>{isAr ? "中文" : "العربية"}</span>
+              </button>
+              <div style={{
+                width: 40, height: 40, borderRadius: "50%",
+                background: "linear-gradient(135deg,#10B981,#059669)",
+                display: "flex", alignItems: "center", justifyContent: "center",
+                fontWeight: 700, fontSize: 17, color: "#fff",
+                boxShadow: "0 4px 14px rgba(16,185,129,0.4)",
+              }}>
+                {name[0] ?? "?"}
+              </div>
             </div>
           </div>
         </motion.div>
@@ -117,7 +137,7 @@ export default function StudentDashboard() {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
             <div>
               <p style={{ fontSize: 11, color: "#6B7280", marginBottom: 4 }}>
-                {isAr ? "مجموع النقاط" : isZh ? "总经验值" : "Total XP"}
+                {isAr ? "مجموع النقاط" : "总经验值"}
               </p>
               <p style={{ fontSize: 32, fontWeight: 800, color: "#F0FDF4", lineHeight: 1 }}>
                 {xp.toLocaleString()}
@@ -135,7 +155,7 @@ export default function StudentDashboard() {
           <div style={{ marginTop: 14 }}>
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
               <span style={{ fontSize: 11, color: "#6B7280" }}>
-                {isAr ? "نحو المستوى التالي" : isZh ? "升级进度" : "Next level"}
+                {isAr ? "نحو المستوى التالي" : "升级进度"}
               </span>
               <span style={{ fontSize: 11, color: "#10B981" }}>{Math.min(xp % 500, 500)} / 500</span>
             </div>
@@ -147,9 +167,9 @@ export default function StudentDashboard() {
 
         {/* Stats grid */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 16 }}>
-          <StatCard icon={Flame} value={streak} label={isAr ? "أيام" : isZh ? "连击" : "Streak"} color="#F97316" delay={0.15} />
-          <StatCard icon={BookOpen} value={lessonsCount ?? 0} label={isAr ? "دروس" : isZh ? "课程" : "Lessons"} color="#10B981" delay={0.2} />
-          <StatCard icon={Star} value="—" label={isAr ? "إنجازات" : isZh ? "成就" : "Badges"} color="#F59E0B" delay={0.25} />
+          <StatCard icon={Flame} value={streak} label={isAr ? "أيام متتالية" : "连续学习"} color="#F97316" delay={0.15} />
+          <StatCard icon={BookOpen} value={lessonsCount ?? 0} label={isAr ? "دروس مكتملة" : "已完成课程"} color="#10B981" delay={0.2} />
+          <StatCard icon={Star} value="—" label={isAr ? "أوسمة" : "获得勋章"} color="#F59E0B" delay={0.25} />
         </div>
 
         {/* Games Promo Banner */}
@@ -172,10 +192,10 @@ export default function StudentDashboard() {
                 </div>
                 <div>
                   <h3 style={{ fontSize: 15, fontWeight: 700, color: "#F0FDF4", margin: 0 }}>
-                    {isAr ? "ساحة الألعاب التعليمية" : isZh ? "游戏学习专区" : "Learning Games Hub"}
+                    {isAr ? "ساحة الألعاب التعليمية" : "游戏学习专区"}
                   </h3>
                   <p style={{ fontSize: 12, color: "#10B981", margin: "2px 0 0" }}>
-                    {isAr ? "6 ألعاب تفاعلية لتعلم العربية" : isZh ? "6款互动趣味游戏" : "6 interactive Arabic learning games"}
+                    {isAr ? "6 ألعاب تفاعلية لتعلم العربية" : "6款互动趣味游戏"}
                   </p>
                 </div>
               </div>
@@ -196,7 +216,7 @@ export default function StudentDashboard() {
           >
             <Flame size={20} color="#F97316" />
             <p style={{ fontSize: 13, color: "#FB923C", fontWeight: 600 }}>
-              {isAr ? `${streak} أيام متتالية! استمر!` : isZh ? `🔥 连续 ${streak} 天！继续加油！` : `🔥 ${streak}-day streak! Keep it up!`}
+              {isAr ? `${streak} أيام متتالية! استمر في التعلم!` : `🔥 连续 ${streak} 天！继续加油！`}
             </p>
           </motion.div>
         )}
@@ -205,10 +225,10 @@ export default function StudentDashboard() {
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
             <h2 style={{ fontSize: 15, fontWeight: 700, color: "#F0FDF4" }}>
-              {isAr ? "الدورات المقترحة" : isZh ? "推荐课程" : "Featured Courses"}
+              {isAr ? "الدورات المقترحة" : "推荐课程"}
             </h2>
             <Link to="/student/learn" style={{ fontSize: 12, color: "#10B981", textDecoration: "none", display: "flex", alignItems: "center", gap: 2 }}>
-              {isAr ? "الكل" : isZh ? "全部" : "All"} <ChevronRight size={14}/>
+              {isAr ? "الكل" : "全部"} <ChevronRight size={14}/>
             </Link>
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -232,7 +252,7 @@ export default function StudentDashboard() {
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <p style={{ fontSize: 14, fontWeight: 600, color: "#F0FDF4", marginBottom: 2 }}>
-                      {isZh ? c.title_zh : c.title_ar}
+                      {isAr ? c.title_ar : c.title_zh}
                     </p>
                     <span className="badge-green">{c.level}</span>
                   </div>
@@ -242,7 +262,7 @@ export default function StudentDashboard() {
             ))}
             {(!courses || courses.length === 0) && (
               <div style={{ textAlign: "center", padding: "2rem", color: "#4B5563", fontSize: 13 }}>
-                {isAr ? "لا توجد دورات بعد" : isZh ? "暂无课程" : "No courses yet"}
+                {isAr ? "لا توجد دورات بعد" : "暂无课程"}
               </div>
             )}
           </div>
@@ -258,7 +278,7 @@ export default function StudentDashboard() {
               }}>
                 <Trophy size={22} color="#F59E0B" style={{ margin: "0 auto 6px" }} />
                 <p style={{ fontSize: 13, fontWeight: 600, color: "#FCD34D" }}>
-                  {isAr ? "التحديات" : isZh ? "每周挑战" : "Challenges"}
+                  {isAr ? "التحديات" : "每周挑战"}
                 </p>
               </div>
             </Link>
@@ -269,7 +289,7 @@ export default function StudentDashboard() {
               }}>
                 <Zap size={22} color="#10B981" style={{ margin: "0 auto 6px" }} />
                 <p style={{ fontSize: 13, fontWeight: 600, color: "#34D399" }}>
-                  {isAr ? "تقدمي" : isZh ? "我的进度" : "My Progress"}
+                  {isAr ? "تقدمي" : "学习进度"}
                 </p>
               </div>
             </Link>
