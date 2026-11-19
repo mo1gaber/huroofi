@@ -6,7 +6,7 @@ import { ChevronLeft, Check, X, Trophy, RotateCcw } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { StudentShell } from '../../components/layout/StudentShell';
 
-// ─── Types ───────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 interface GameSet {
   id: string;
@@ -21,7 +21,7 @@ interface GameItem {
   transliteration: string | null;
 }
 
-// ─── Helpers ─────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 async function saveSession(params: {
   gameSetId: string;
@@ -43,7 +43,7 @@ async function saveSession(params: {
   });
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Component â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 export default function FlashcardGame() {
   const { setId } = useParams<{ setId: string }>();
@@ -268,7 +268,6 @@ export default function FlashcardGame() {
                 flex: 1,
                 padding: '14px 0',
                 borderRadius: 14,
-                border: 'none',
                 background: '#ff6b6b22',
                 color: '#ff6b6b',
                 fontWeight: 700,
@@ -291,7 +290,6 @@ export default function FlashcardGame() {
                 flex: 1,
                 padding: '14px 0',
                 borderRadius: 14,
-                border: 'none',
                 background: '#4ade8022',
                 color: '#4ade80',
                 fontWeight: 700,
@@ -305,7 +303,7 @@ export default function FlashcardGame() {
               }}
             >
               <Check size={18} />
-              Known ✓
+              Known âœ“
             </motion.button>
           </div>
         </div>
@@ -314,7 +312,7 @@ export default function FlashcardGame() {
   );
 }
 
-// ─── FlipCard ─────────────────────────────────────────────────────────────────
+// â”€â”€â”€ FlipCard â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function FlipCard({
   item,
@@ -442,7 +440,7 @@ function FlipCard({
   );
 }
 
-// ─── EndScreen ────────────────────────────────────────────────────────────────
+// â”€â”€â”€ EndScreen â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function EndScreen({
   known,

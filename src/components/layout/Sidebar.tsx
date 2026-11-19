@@ -1,6 +1,6 @@
 import React from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Home, Users, BookOpen, Trophy, BarChart3, X, LogOut } from "lucide-react";
+import { Home, Users, BookOpen, Trophy, BarChart3, Gamepad2, X, LogOut } from "lucide-react";
 import { useAuthStore } from "../../store/authStore";
 import { useAuth } from "../../providers/AuthProvider";
 import { cn } from "../../utils";
@@ -9,11 +9,12 @@ import { HuroofiLogo } from "../brand/HuroofiLogo";
 interface SidebarProps { isOpen: boolean; onClose: () => void; }
 
 const adminNav = [
-  { icon: Home,     label: "Dashboard",  labelAr: "الرئيسية",  path: "/admin" },
-  { icon: Users,    label: "Students",   labelAr: "الطلاب",    path: "/admin/aq-students" },
-  { icon: BookOpen, label: "Courses",    labelAr: "الدورات",   path: "/admin/aq-courses" },
-  { icon: Trophy,   label: "Challenges", labelAr: "التحديات",  path: "/admin/aq-challenges" },
-  { icon: BarChart3,label: "Analytics",  labelAr: "التحليلات", path: "/admin/analytics" },
+  { icon: Home,      label: "Dashboard",  labelAr: "الرئيسية",   path: "/admin" },
+  { icon: Users,     label: "Students",   labelAr: "الطلاب",     path: "/admin/aq-students" },
+  { icon: BookOpen,  label: "Courses",    labelAr: "الدورات",    path: "/admin/aq-courses" },
+  { icon: Trophy,    label: "Challenges", labelAr: "التحديات",   path: "/admin/aq-challenges" },
+  { icon: Gamepad2,  label: "Games",      labelAr: "الألعاب",    path: "/admin/aq-games" },
+  { icon: BarChart3, label: "Analytics",  labelAr: "التحليلات",  path: "/admin/analytics" },
 ];
 
 export function Sidebar({ isOpen, onClose }: SidebarProps) {
@@ -59,7 +60,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
         {/* Nav */}
         <nav style={{ flex: 1, overflowY: "auto", padding: "0.75rem 0.5rem" }}>
           {adminNav.map(({ icon: Icon, label, path }) => {
-            const active = location.pathname === path;
+            const active = location.pathname === path || (path !== "/admin" && location.pathname.startsWith(path));
             return (
               <Link
                 key={path}
@@ -90,6 +91,26 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
             );
           })}
         </nav>
+
+        {/* Bayan Center branding */}
+        <div style={{
+          margin: "0 0.75rem 0.5rem",
+          padding: "0.6rem 0.75rem",
+          borderRadius: "0.75rem",
+          background: "rgba(16,185,129,0.04)",
+          border: "1px solid rgba(16,185,129,0.1)",
+          display: "flex", alignItems: "center", gap: 8,
+        }}>
+          <img
+            src="/bayan-emblem.png"
+            alt="Bayan Center"
+            style={{ width: 28, height: 28, objectFit: "contain", opacity: 0.85 }}
+          />
+          <div>
+            <p style={{ color: "#6B7280", fontSize: 9, marginBottom: 1 }}>Powered by</p>
+            <p style={{ color: "#9CA3AF", fontSize: 11, fontWeight: 600 }}>مركز بيان</p>
+          </div>
+        </div>
 
         {/* User + Sign out */}
         <div style={{ padding: "0.75rem", borderTop: "1px solid rgba(16,185,129,0.1)" }}>

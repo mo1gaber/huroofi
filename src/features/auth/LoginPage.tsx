@@ -218,6 +218,34 @@ export default function LoginPage() {
             </div>
           )}
         </div>
+
+        {/* Bayan Center branding */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.6, duration: 0.5 }}
+          style={{
+            marginTop: 24,
+            padding: "0.875rem 1.25rem",
+            borderRadius: "1rem",
+            background: "rgba(16,185,129,0.04)",
+            border: "1px solid rgba(16,185,129,0.1)",
+            display: "flex", alignItems: "center", justifyContent: "center", gap: 12,
+          }}
+        >
+          <img
+            src="/bayan-emblem.png"
+            alt="Bayan Center"
+            style={{ width: 36, height: 36, objectFit: "contain", opacity: 0.9 }}
+          />
+          <div style={{ textAlign: isAr ? "right" : "left" }}>
+            <p style={{ color: "#6B7280", fontSize: 10, marginBottom: 2 }}>Powered by / بدعم من</p>
+            <p style={{
+              color: "#9CA3AF", fontSize: 13, fontWeight: 700,
+              fontFamily: '"Noto Naskh Arabic", serif',
+            }}>مركز بيان / Bayan Center</p>
+          </div>
+        </motion.div>
       </motion.div>
     </div>
   );
