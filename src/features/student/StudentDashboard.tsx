@@ -1,483 +1,249 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { BookOpen, Trophy, Flame, Star, ChevronRight, Zap, Target } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
-import { StudentShell } from '../../components/layout/StudentShell';
-import { useAuthStore } from '../../store/authStore';
-import { supabase } from '../../lib/supabase';
+import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import { Zap, Flame, BookOpen, Trophy, ChevronRight, Star } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { StudentShell } from "../../components/layout/StudentShell";
+import { useAuthStore } from "../../store/authStore";
+import { supabase } from "../../lib/supabase";
 
-// ── Animated stat card ──────────────────────────────────────────────────────
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function StatCard({
-  icon: Icon,
-  value,
-  label,
-  color = '#D8B66C',
-  delay = 0,
-}: {
-  icon: React.ComponentType<any>;
-  value: string | number;
-  label: string;
-  color?: string;
-  delay?: number;
+function StatCard({ icon: Icon, value, label, color, delay = 0 }: {
+  icon: React.ComponentType<any>; value: string | number; label: string; color: string; delay?: number;
 }) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.45, delay }}
-      className="card-dark p-4 flex flex-col gap-2"
+      initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}
+      style={{
+        background: "#111E14", border: "1px solid rgba(16,185,129,0.12)",
+        borderRadius: "1rem", padding: "0.875rem", textAlign: "center",
+      }}
     >
-      <div
-        className="w-9 h-9 rounded-xl flex items-center justify-center"
-        style={{ background: `${color}18` }}
-      >
-        <Icon className="h-5 w-5" style={{ color }} />
+      <div style={{
+        width: 36, height: 36, borderRadius: "0.75rem", margin: "0 auto 8px",
+        background: `${color}18`, display: "flex", alignItems: "center", justifyContent: "center",
+      }}>
+        <Icon size={18} color={color} />
       </div>
-      <p className="text-2xl font-bold" style={{ color: '#FFFFFF' }}>
-        {value}
-      </p>
-      <p className="text-xs" style={{ color: '#777777', fontFamily: '"Noto Serif SC", sans-serif' }}>
-        {label}
-      </p>
+      <p style={{ fontSize: 20, fontWeight: 700, color: "#F0FDF4", lineHeight: 1 }}>{value}</p>
+      <p style={{ fontSize: 11, color: "#6B7280", marginTop: 3, fontFamily: '"Noto Serif SC",serif' }}>{label}</p>
     </motion.div>
   );
 }
 
-// ── Course card ──────────────────────────────────────────────────────────────
-function CourseCard({
-  titleZh,
-  titleAr,
-  percent,
-  lessonsCompleted,
-  courseId,
-  delay = 0,
-}: {
-  titleZh: string;
-  titleAr: string;
-  percent: number;
-  lessonsCompleted: number;
-  courseId: string;
-  delay?: number;
-}) {
-  const { t } = useTranslation();
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: -16 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.45, delay }}
-    >
-      <Link to={`/student/learn/${courseId}`} className="block lesson-card p-4">
-        <div className="flex items-start justify-between mb-3">
-          <div>
-            <p
-              className="font-semibold text-sm"
-              style={{
-                color: '#FFFFFF',
-                fontFamily: '"Noto Serif SC", serif',
-              }}
-            >
-              {titleZh}
-            </p>
-            <p
-              className="text-sm mt-0.5"
-              style={{
-                color: '#D8B66C',
-                fontFamily: '"Noto Naskh Arabic", serif',
-                direction: 'rtl',
-              }}
-            >
-              {titleAr}
-            </p>
-          </div>
-          <div className="flex flex-col items-end gap-1">
-            <span className="xp-badge">{percent}%</span>
-            <ChevronRight className="h-4 w-4" style={{ color: '#555' }} />
-          </div>
-        </div>
-
-        {/* Progress bar */}
-        <div className="progress-track h-1.5 w-full">
-          <motion.div
-            className="progress-gold h-full"
-            initial={{ width: 0 }}
-            animate={{ width: `${percent}%` }}
-            transition={{ duration: 0.8, delay: delay + 0.2 }}
-          />
-        </div>
-        <p className="text-xs mt-1.5" style={{ color: '#555' }}>
-          {lessonsCompleted} {t('learn.lessons', '节课')} {t('learn.completed', '已完成')}
-        </p>
-      </Link>
-    </motion.div>
-  );
-}
-
-// ── Main Dashboard ───────────────────────────────────────────────────────────
-export default function ArabicQuestDashboard() {
+export default function StudentDashboard() {
   const { user } = useAuthStore();
-  const { t } = useTranslation();
+  const { i18n } = useTranslation();
+  const isAr = i18n.language === "ar";
+  const isZh = i18n.language === "zh";
 
-  // Fetch student's extended profile (xp, streak, etc.)
   const { data: profile } = useQuery({
-    queryKey: ['aq-profile', user?.id],
+    queryKey: ["aq-dash-profile", user?.id],
     queryFn: async () => {
       if (!user?.id) return null;
-      const { data } = await supabase
-        .from('profiles')
-        .select('xp_total, current_streak, longest_streak, last_active_date, subscription_status, student_category')
-        .eq('id', user.id)
-        .single();
+      const { data } = await supabase.from("profiles").select("xp_total,current_streak,full_name").eq("id", user.id).single();
       return data;
     },
     enabled: !!user?.id,
   });
 
-  // Fetch course progress
-  const { data: courseProgress = [] } = useQuery({
-    queryKey: ['aq-course-progress', user?.id],
+  const { data: courses } = useQuery({
+    queryKey: ["aq-featured-courses"],
     queryFn: async () => {
-      if (!user?.id) return [];
-      const { data } = await supabase
-        .from('course_progress')
-        .select(`
-          *,
-          courses (id, title_zh, title_ar, course_type)
-        `)
-        .eq('student_id', user.id)
-        .order('last_activity_at', { ascending: false });
+      const { data } = await supabase.from("aq_courses").select("id,title_ar,title_zh,level,thumbnail_url").eq("is_published", true).limit(3);
       return data ?? [];
+    },
+  });
+
+  const { data: lessonsCount } = useQuery({
+    queryKey: ["aq-lessons-count", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return 0;
+      const { count } = await supabase.from("lesson_progress").select("*", { count: "exact", head: true }).eq("student_id", user.id).eq("is_completed", true);
+      return count ?? 0;
     },
     enabled: !!user?.id,
   });
 
-  // Fetch enrolled courses (even without progress yet)
-  const { data: enrolledCourses = [] } = useQuery({
-    queryKey: ['aq-enrollments', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const { data } = await supabase
-        .from('course_enrollments')
-        .select(`
-          *,
-          courses (id, title_zh, title_ar, course_type, is_published)
-        `)
-        .eq('student_id', user.id)
-        .eq('is_active', true);
-      return data ?? [];
-    },
-    enabled: !!user?.id,
-  });
-
-  // If no enrollment yet, show published courses
-  const { data: allCourses = [] } = useQuery({
-    queryKey: ['aq-all-courses'],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from('courses')
-        .select('*')
-        .eq('is_published', true)
-        .order('sort_order');
-      return data ?? [];
-    },
-    enabled: enrolledCourses.length === 0,
-  });
-
-  // Fetch recent achievements
-  const { data: recentAchievements = [] } = useQuery({
-    queryKey: ['aq-achievements', user?.id],
-    queryFn: async () => {
-      if (!user?.id) return [];
-      const { data } = await supabase
-        .from('student_achievements')
-        .select('*, achievements(title_zh, icon, category)')
-        .eq('student_id', user.id)
-        .order('earned_at', { ascending: false })
-        .limit(4);
-      return data ?? [];
-    },
-    enabled: !!user?.id,
-  });
-
-  // Fetch active weekly challenge
-  const { data: activeChallenge } = useQuery({
-    queryKey: ['aq-active-challenge'],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from('weekly_challenges')
-        .select('*')
-        .eq('is_active', true)
-        .gte('end_date', new Date().toISOString().split('T')[0])
-        .order('start_date', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      return data;
-    },
-  });
-
-  const displayName = user?.full_name?.split(' ')[0] ?? '同学';
   const xp = profile?.xp_total ?? 0;
   const streak = profile?.current_streak ?? 0;
-
-  // Merge enrollment + progress data
-  const coursesToShow = enrolledCourses.length > 0
-    ? enrolledCourses.map((e: any) => {
-        const prog = courseProgress.find((p: any) => p.course_id === e.course_id);
-        return {
-          id: e.courses?.id ?? e.course_id,
-          title_zh: e.courses?.title_zh ?? '',
-          title_ar: e.courses?.title_ar ?? '',
-          percent: Math.round(prog?.percentage_complete ?? 0),
-          lessonsCompleted: prog?.lessons_completed ?? 0,
-        };
-      })
-    : allCourses.map((c: any) => ({
-        id: c.id,
-        title_zh: c.title_zh,
-        title_ar: c.title_ar,
-        percent: 0,
-        lessonsCompleted: 0,
-      }));
+  const name = user?.full_name ?? profile?.full_name ?? "";
+  const greeting = isAr ? `مرحباً، ${name}` : isZh ? `你好，${name}` : `Hello, ${name}`;
 
   return (
     <StudentShell>
-      <div className="px-4 py-5 space-y-6 pb-4">
-        {/* ── Welcome ── */}
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-        >
-          <p className="text-sm mb-0.5" style={{ color: '#777777', fontFamily: '"Noto Serif SC", serif' }}>
-            {t('dashboard.welcome_back', '欢迎回来')}
-          </p>
-          <h1
-            className="text-xl font-bold"
-            style={{ color: '#FFFFFF', fontFamily: '"Noto Serif SC", serif' }}
-          >
-            {displayName} 👋
-          </h1>
+      <div style={{ padding: "1.25rem 1rem 1rem", maxWidth: 480, margin: "0 auto" }}>
 
-          {streak > 0 && (
-            <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full"
-              style={{ background: 'rgba(255,107,43,0.15)', border: '1px solid rgba(255,107,43,0.3)' }}>
-              <Flame className="h-3.5 w-3.5" style={{ color: '#FF6B2B' }} />
-              <span className="text-xs font-semibold" style={{ color: '#FF9F43' }}>
-                {streak} {t('dashboard.days', '天')} {t('dashboard.current_streak', '连续学习')}
-              </span>
+        {/* Header */}
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 20 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div>
+              <p style={{ fontSize: 13, color: "#6B7280" }}>
+                {isAr ? "استمر في التعلم!" : isZh ? "继续学习！" : "Keep learning!"}
+              </p>
+              <h1 style={{
+                fontSize: 20, fontWeight: 700, color: "#F0FDF4",
+                fontFamily: isAr ? '"Noto Naskh Arabic",serif' : '"Noto Serif SC",serif',
+              }}>
+                {greeting} 👋
+              </h1>
             </div>
-          )}
+            <div style={{
+              width: 42, height: 42, borderRadius: "50%",
+              background: "linear-gradient(135deg,#10B981,#059669)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontWeight: 700, fontSize: 18, color: "#fff",
+              boxShadow: "0 4px 14px rgba(16,185,129,0.4)",
+            }}>
+              {name[0] ?? "?"}
+            </div>
+          </div>
         </motion.div>
 
-        {/* ── Stats grid ── */}
-        <div className="grid grid-cols-3 gap-3">
-          <StatCard
-            icon={Zap}
-            value={xp.toLocaleString()}
-            label={t('dashboard.total_xp', '总经验值')}
-            color="#D8B66C"
-            delay={0.1}
-          />
-          <StatCard
-            icon={Flame}
-            value={streak}
-            label={t('dashboard.current_streak', '连续天数')}
-            color="#FF6B2B"
-            delay={0.15}
-          />
-          <StatCard
-            icon={Star}
-            value={recentAchievements.length}
-            label={t('dashboard.achievements', '成就')}
-            color="#A78BFA"
-            delay={0.2}
-          />
+        {/* XP Hero Card */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.1 }}
+          style={{
+            background: "linear-gradient(135deg,#0D2E1A 0%,#122018 50%,#0E1A10 100%)",
+            border: "1px solid rgba(16,185,129,0.2)",
+            borderRadius: "1.25rem", padding: "1.25rem",
+            marginBottom: 16, position: "relative", overflow: "hidden",
+          }}
+        >
+          <div style={{
+            position: "absolute", top: -20, right: -20,
+            width: 120, height: 120, borderRadius: "50%",
+            background: "radial-gradient(circle, rgba(16,185,129,0.12) 0%, transparent 70%)",
+          }}/>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div>
+              <p style={{ fontSize: 11, color: "#6B7280", marginBottom: 4 }}>
+                {isAr ? "مجموع النقاط" : isZh ? "总经验值" : "Total XP"}
+              </p>
+              <p style={{ fontSize: 32, fontWeight: 800, color: "#F0FDF4", lineHeight: 1 }}>
+                {xp.toLocaleString()}
+                <span style={{ fontSize: 14, color: "#10B981", marginLeft: 6, fontWeight: 600 }}>XP</span>
+              </p>
+            </div>
+            <div style={{
+              width: 52, height: 52, borderRadius: "1rem",
+              background: "rgba(16,185,129,0.15)", border: "1px solid rgba(16,185,129,0.25)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+            }}>
+              <Zap size={24} color="#10B981" />
+            </div>
+          </div>
+          <div style={{ marginTop: 14 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
+              <span style={{ fontSize: 11, color: "#6B7280" }}>
+                {isAr ? "نحو المستوى التالي" : isZh ? "升级进度" : "Next level"}
+              </span>
+              <span style={{ fontSize: 11, color: "#10B981" }}>{Math.min(xp % 500, 500)} / 500</span>
+            </div>
+            <div className="progress-h">
+              <div className="progress-h-fill" style={{ width: `${Math.min((xp % 500) / 5, 100)}%` }}/>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Stats grid */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 20 }}>
+          <StatCard icon={Flame} value={streak} label={isAr ? "أيام" : isZh ? "连击" : "Streak"} color="#F97316" delay={0.15} />
+          <StatCard icon={BookOpen} value={lessonsCount ?? 0} label={isAr ? "دروس" : isZh ? "课程" : "Lessons"} color="#10B981" delay={0.2} />
+          <StatCard icon={Star} value="—" label={isAr ? "إنجازات" : isZh ? "成就" : "Badges"} color="#F59E0B" delay={0.25} />
         </div>
 
-        {/* ── Learning paths ── */}
-        <section>
-          <div className="flex items-center justify-between mb-3">
-            <h2
-              className="text-sm font-semibold"
-              style={{ color: '#D8B66C', fontFamily: '"Noto Serif SC", serif' }}
-            >
-              {t('dashboard.current_streak', '我的学习路径')}
-            </h2>
-            <Link
-              to="/student/learn"
-              className="text-xs flex items-center gap-1 transition-opacity hover:opacity-70"
-              style={{ color: '#777777' }}
-            >
-              {t('common.view_all', '全部')}
-              <ChevronRight className="h-3 w-3" />
-            </Link>
-          </div>
-
-          {coursesToShow.length === 0 ? (
-            <div
-              className="card-dark p-6 text-center"
-            >
-              <BookOpen className="h-8 w-8 mx-auto mb-2" style={{ color: '#D8B66C' }} />
-              <p className="text-sm" style={{ color: '#777', fontFamily: '"Noto Serif SC", serif' }}>
-                {t('learn.start_learning', '开始您的阿拉伯语之旅')}
-              </p>
-              <Link to="/student/learn">
-                <button className="btn-gold mt-3 px-5 py-2 text-sm">
-                  {t('learn.start_learning', '开始学习')}
-                </button>
-              </Link>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {coursesToShow.map((course: any, i: number) => (
-                <CourseCard
-                  key={course.id}
-                  courseId={course.id}
-                  titleZh={course.title_zh}
-                  titleAr={course.title_ar}
-                  percent={course.percent}
-                  lessonsCompleted={course.lessonsCompleted}
-                  delay={0.1 + i * 0.05}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* ── Active challenge ── */}
-        {activeChallenge && (
-          <section>
-            <h2
-              className="text-sm font-semibold mb-3"
-              style={{ color: '#D8B66C', fontFamily: '"Noto Serif SC", serif' }}
-            >
-              {t('challenges.current', '当前挑战')}
-            </h2>
-            <Link to="/student/challenges">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.97 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.4, delay: 0.3 }}
-                className="card-dark p-4 relative overflow-hidden"
-                style={{
-                  borderColor: 'rgba(216,182,108,0.3)',
-                  background: 'linear-gradient(135deg, #1f2123, #292B2D)',
-                }}
-              >
-                <div className="flex items-start gap-3">
-                  <div
-                    className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                    style={{ background: 'rgba(216,182,108,0.15)' }}
-                  >
-                    <Trophy className="h-5 w-5" style={{ color: '#D8B66C' }} />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p
-                      className="font-semibold text-sm"
-                      style={{ color: '#FFFFFF', fontFamily: '"Noto Serif SC", serif' }}
-                    >
-                      {activeChallenge.title_zh}
-                    </p>
-                    <p className="text-xs mt-0.5" style={{ color: '#777' }}>
-                      {activeChallenge.description_zh}
-                    </p>
-                    <div className="flex items-center gap-1 mt-2">
-                      <Zap className="h-3 w-3" style={{ color: '#D8B66C' }} />
-                      <span className="text-xs font-semibold xp-badge">
-                        +{activeChallenge.xp_reward} XP
-                      </span>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-4 w-4 self-center flex-shrink-0" style={{ color: '#555' }} />
-                </div>
-              </motion.div>
-            </Link>
-          </section>
-        )}
-
-        {/* ── Recent achievements ── */}
-        {recentAchievements.length > 0 && (
-          <section>
-            <div className="flex items-center justify-between mb-3">
-              <h2
-                className="text-sm font-semibold"
-                style={{ color: '#D8B66C', fontFamily: '"Noto Serif SC", serif' }}
-              >
-                {t('dashboard.achievements', '最近成就')}
-              </h2>
-              <Link
-                to="/student/progress"
-                className="text-xs"
-                style={{ color: '#777' }}
-              >
-                {t('common.view_all', '全部')}
-              </Link>
-            </div>
-            <div className="grid grid-cols-4 gap-3">
-              {recentAchievements.slice(0, 4).map((sa: any, i: number) => (
-                <motion.div
-                  key={sa.id}
-                  initial={{ opacity: 0, scale: 0.7 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.3, delay: 0.1 + i * 0.05 }}
-                  className="flex flex-col items-center gap-1"
-                >
-                  <div
-                    className="achievement-badge w-12 h-12 text-xl"
-                  >
-                    {sa.achievements?.icon ?? '🏆'}
-                  </div>
-                  <p
-                    className="text-xs text-center leading-tight"
-                    style={{
-                      color: '#D8B66C',
-                      fontFamily: '"Noto Serif SC", serif',
-                    }}
-                  >
-                    {sa.achievements?.title_zh ?? '成就'}
-                  </p>
-                </motion.div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* ── Quick actions ── */}
-        <section>
-          <h2
-            className="text-sm font-semibold mb-3"
-            style={{ color: '#D8B66C', fontFamily: '"Noto Serif SC", serif' }}
+        {/* Streak banner */}
+        {streak > 0 && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}
+            style={{
+              display: "flex", alignItems: "center", gap: 10,
+              background: "rgba(249,115,22,0.08)", border: "1px solid rgba(249,115,22,0.2)",
+              borderRadius: "0.875rem", padding: "0.75rem 1rem", marginBottom: 20,
+            }}
           >
-            {t('dashboard.recommended', '快速开始')}
-          </h2>
-          <div className="grid grid-cols-2 gap-3">
-            <Link to="/student/learn">
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="btn-gold w-full py-3.5 text-sm flex items-center justify-center gap-2"
-              >
-                <BookOpen className="h-4 w-4" />
-                <span style={{ fontFamily: '"Noto Serif SC", serif' }}>
-                  {t('learn.continue_learning', '继续学习')}
-                </span>
-              </motion.button>
-            </Link>
-            <Link to="/student/challenges">
-              <motion.button
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                className="btn-ghost w-full py-3.5 text-sm flex items-center justify-center gap-2"
-              >
-                <Target className="h-4 w-4" />
-                <span style={{ fontFamily: '"Noto Serif SC", serif' }}>
-                  {t('challenges.title', '每周挑战')}
-                </span>
-              </motion.button>
+            <Flame size={20} color="#F97316" />
+            <p style={{ fontSize: 13, color: "#FB923C", fontWeight: 600 }}>
+              {isAr ? `${streak} أيام متتالية! استمر!` : isZh ? `🔥 连续 ${streak} 天！继续加油！` : `🔥 ${streak}-day streak! Keep it up!`}
+            </p>
+          </motion.div>
+        )}
+
+        {/* Courses */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.35 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 12 }}>
+            <h2 style={{ fontSize: 15, fontWeight: 700, color: "#F0FDF4" }}>
+              {isAr ? "الدورات المقترحة" : isZh ? "推荐课程" : "Featured Courses"}
+            </h2>
+            <Link to="/student/learn" style={{ fontSize: 12, color: "#10B981", textDecoration: "none", display: "flex", alignItems: "center", gap: 2 }}>
+              {isAr ? "الكل" : isZh ? "全部" : "All"} <ChevronRight size={14}/>
             </Link>
           </div>
-        </section>
+          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+            {(courses ?? []).slice(0, 3).map((c: any, i) => (
+              <Link key={c.id} to={`/student/learn/${c.id}`} style={{ textDecoration: "none" }}>
+                <motion.div
+                  initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.4 + i * 0.08 }}
+                  style={{
+                    display: "flex", alignItems: "center", gap: 12,
+                    background: "#111E14", border: "1px solid rgba(16,185,129,0.1)",
+                    borderRadius: "0.875rem", padding: "0.875rem",
+                    transition: "border-color 0.15s",
+                  }}
+                >
+                  <div style={{
+                    width: 44, height: 44, borderRadius: "0.75rem", flexShrink: 0,
+                    background: "linear-gradient(135deg,rgba(16,185,129,0.2),rgba(5,150,105,0.1))",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                  }}>
+                    <BookOpen size={20} color="#10B981" />
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <p style={{ fontSize: 14, fontWeight: 600, color: "#F0FDF4", marginBottom: 2 }}>
+                      {isZh ? c.title_zh : c.title_ar}
+                    </p>
+                    <span className="badge-green">{c.level}</span>
+                  </div>
+                  <ChevronRight size={16} color="#4B5563" />
+                </motion.div>
+              </Link>
+            ))}
+            {(!courses || courses.length === 0) && (
+              <div style={{ textAlign: "center", padding: "2rem", color: "#4B5563", fontSize: 13 }}>
+                {isAr ? "لا توجد دورات بعد" : isZh ? "暂无课程" : "No courses yet"}
+              </div>
+            )}
+          </div>
+        </motion.div>
+
+        {/* Quick actions */}
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} style={{ marginTop: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <Link to="/student/challenges" style={{ textDecoration: "none" }}>
+              <div style={{
+                background: "rgba(245,158,11,0.08)", border: "1px solid rgba(245,158,11,0.2)",
+                borderRadius: "0.875rem", padding: "1rem", textAlign: "center",
+              }}>
+                <Trophy size={22} color="#F59E0B" style={{ margin: "0 auto 6px" }} />
+                <p style={{ fontSize: 13, fontWeight: 600, color: "#FCD34D" }}>
+                  {isAr ? "التحديات" : isZh ? "每周挑战" : "Challenges"}
+                </p>
+              </div>
+            </Link>
+            <Link to="/student/progress" style={{ textDecoration: "none" }}>
+              <div style={{
+                background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)",
+                borderRadius: "0.875rem", padding: "1rem", textAlign: "center",
+              }}>
+                <Zap size={22} color="#10B981" style={{ margin: "0 auto 6px" }} />
+                <p style={{ fontSize: 13, fontWeight: 600, color: "#34D399" }}>
+                  {isAr ? "تقدمي" : isZh ? "我的进度" : "My Progress"}
+                </p>
+              </div>
+            </Link>
+          </div>
+        </motion.div>
+
       </div>
     </StudentShell>
   );

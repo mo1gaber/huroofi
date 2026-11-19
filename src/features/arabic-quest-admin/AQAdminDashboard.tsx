@@ -1,36 +1,31 @@
-import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
-import { Users, BookOpen, Trophy, Zap, TrendingUp, Crown } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
-import { AppShell } from '../../components/layout/AppShell';
-import { supabase } from '../../lib/supabase';
-import {
-  BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
-} from 'recharts';
+import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
+import { Users, BookOpen, Trophy, Zap, TrendingUp } from "lucide-react";
+import { Link } from "react-router-dom";
+import { AppShell } from "../../components/layout/AppShell";
+import { supabase } from "../../lib/supabase";
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell } from "recharts";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function StatCard({ icon: Icon, label, value, sub, color = '#D8B66C', delay = 0 }: {
-  icon: React.ComponentType<any>;
-  label: string; value: string | number; sub?: string;
-  color?: string; delay?: number;
-}) {
+function Stat({ icon: Icon, label, value, sub, color, delay = 0 }: any) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay }}
-      className="card-dark p-5"
+      initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}
+      style={{
+        background: "#111E14", border: "1px solid rgba(16,185,129,0.12)",
+        borderRadius: "1rem", padding: "1.1rem",
+      }}
     >
-      <div className="flex items-start justify-between">
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
         <div>
-          <p className="text-xs mb-1" style={{ color: '#777', fontFamily: '"Noto Serif SC", serif' }}>{label}</p>
-          <p className="text-2xl font-bold text-white">{value}</p>
-          {sub && <p className="text-xs mt-1" style={{ color: '#555' }}>{sub}</p>}
+          <p style={{ fontSize: 11, color: "#6B7280", marginBottom: 6 }}>{label}</p>
+          <p style={{ fontSize: 28, fontWeight: 800, color: "#F0FDF4", lineHeight: 1 }}>{value}</p>
+          {sub && <p style={{ fontSize: 11, color: "#4B5563", marginTop: 4 }}>{sub}</p>}
         </div>
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center"
-          style={{ background: `${color}18` }}>
-          <Icon className="h-5 w-5" color={color} />
+        <div style={{
+          width: 40, height: 40, borderRadius: "0.75rem",
+          background: `${color}18`, display: "flex", alignItems: "center", justifyContent: "center",
+        }}>
+          <Icon size={20} color={color} />
         </div>
       </div>
     </motion.div>
@@ -38,228 +33,117 @@ function StatCard({ icon: Icon, label, value, sub, color = '#D8B66C', delay = 0 
 }
 
 export default function AQAdminDashboard() {
-  const { t } = useTranslation();
-
   const { data: stats } = useQuery({
-    queryKey: ['aq-admin-stats'],
+    queryKey: ["aq-admin-stats"],
     queryFn: async () => {
-      const [studentsRes, bayanRes, externalRes, enrollRes, challengeRes] = await Promise.all([
-        supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student').eq('is_active', true),
-        supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student').eq('student_category', 'bayan_center'),
-        supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student').eq('student_category', 'external'),
-        supabase.from('course_enrollments').select('*', { count: 'exact', head: true }).eq('is_active', true),
-        supabase.from('weekly_challenges').select('*', { count: 'exact', head: true }).eq('is_active', true),
+      const [students, courses, challenges, sessions] = await Promise.all([
+        supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "student"),
+        supabase.from("aq_courses").select("*", { count: "exact", head: true }).eq("is_published", true),
+        supabase.from("aq_challenges").select("*", { count: "exact", head: true }).eq("is_active", true),
+        supabase.from("aq_game_sessions").select("*", { count: "exact", head: true }),
       ]);
       return {
-        students: studentsRes.count ?? 0,
-        bayan: bayanRes.count ?? 0,
-        external: externalRes.count ?? 0,
-        enrollments: enrollRes.count ?? 0,
-        activeChallenges: challengeRes.count ?? 0,
+        students: students.count ?? 0,
+        courses: courses.count ?? 0,
+        challenges: challenges.count ?? 0,
+        sessions: sessions.count ?? 0,
       };
     },
   });
 
-  const { data: topStudents = [] } = useQuery({
-    queryKey: ['aq-top-students'],
+  const { data: topStudents } = useQuery({
+    queryKey: ["aq-top-students"],
     queryFn: async () => {
-      const { data } = await supabase
-        .from('profiles')
-        .select('full_name, xp_total, current_streak, student_category')
-        .eq('role', 'student')
-        .eq('is_active', true)
-        .order('xp_total', { ascending: false })
-        .limit(5);
-      return data ?? [];
+      const { data } = await supabase.from("profiles").select("full_name,xp_total").eq("role","student").order("xp_total", { ascending: false }).limit(6);
+      return (data ?? []).map((s: any) => ({ name: s.full_name?.split(" ")[0] ?? "—", xp: s.xp_total ?? 0 }));
     },
   });
-
-  const { data: recentEnrollments = [] } = useQuery({
-    queryKey: ['aq-recent-enrollments'],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from('course_enrollments')
-        .select('*, profiles(full_name, student_category), courses(title_zh)')
-        .order('enrolled_at', { ascending: false })
-        .limit(6);
-      return data ?? [];
-    },
-  });
-
-  const chartData = [
-    { name: '百言学员', value: stats?.bayan ?? 0, color: '#D8B66C' },
-    { name: '独立学员', value: stats?.external ?? 0, color: '#777' },
-  ];
 
   return (
-    <AppShell title="Arabic Quest 管理中心">
-      <div className="space-y-6">
-        {/* Page heading */}
-        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-          <h1 className="text-2xl font-bold" style={{ color: '#FFFFFF', fontFamily: '"Noto Serif SC", serif' }}>
-            管理中心
-          </h1>
-          <p className="text-sm mt-1" style={{ color: '#777' }}>
-            Arabic Quest · 百言教育
-          </p>
+    <AppShell>
+      <div style={{ padding: "1.5rem", maxWidth: 900, margin: "0 auto" }}>
+
+        {/* Header */}
+        <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} style={{ marginBottom: 24 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <div style={{
+              width: 48, height: 48, borderRadius: "1rem",
+              background: "linear-gradient(135deg,#10B981,#059669)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              boxShadow: "0 4px 16px rgba(16,185,129,0.4)",
+            }}>
+              <TrendingUp size={24} color="#fff" />
+            </div>
+            <div>
+              <h1 style={{ fontSize: 20, fontWeight: 700, color: "#F0FDF4" }}>Huroofi Dashboard</h1>
+              <p style={{ fontSize: 13, color: "#6B7280" }}>حروفي — Arabic Learning Platform</p>
+            </div>
+          </div>
         </motion.div>
 
-        {/* Stats grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard icon={Users} label="活跃学员" value={stats?.students ?? '—'} delay={0.05} />
-          <StatCard icon={Crown} label="百言学员" value={stats?.bayan ?? '—'} color="#D8B66C" delay={0.1} />
-          <StatCard icon={BookOpen} label="课程注册" value={stats?.enrollments ?? '—'} delay={0.15} />
-          <StatCard icon={Trophy} label="活跃挑战" value={stats?.activeChallenges ?? '—'} color="#FF9F43" delay={0.2} />
+        {/* Stats */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, marginBottom: 24 }}>
+          <Stat icon={Users}    label="Total Students"   value={stats?.students ?? "—"}   color="#10B981" delay={0.05} />
+          <Stat icon={BookOpen} label="Published Courses" value={stats?.courses ?? "—"}    color="#F59E0B" delay={0.1}  />
+          <Stat icon={Trophy}   label="Active Challenges" value={stats?.challenges ?? "—"} color="#FB923C" delay={0.15} />
+          <Stat icon={Zap}      label="Game Sessions"     value={stats?.sessions ?? "—"}   color="#34D399" delay={0.2}  />
         </div>
 
-        {/* Two columns */}
-        <div className="grid lg:grid-cols-2 gap-6">
-          {/* Student distribution chart */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.25 }}
-            className="card-dark p-5"
-          >
-            <h2 className="text-sm font-semibold mb-4" style={{ color: '#D8B66C', fontFamily: '"Noto Serif SC", serif' }}>
-              学员类型分布
-            </h2>
-            {(stats?.students ?? 0) === 0 ? (
-              <div className="h-32 flex items-center justify-center">
-                <p className="text-sm" style={{ color: '#444' }}>暂无学员数据</p>
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height={160}>
-                <BarChart data={chartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
-                  <XAxis dataKey="name" tick={{ fill: '#777', fontSize: 11, fontFamily: '"Noto Serif SC", serif' }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fill: '#555', fontSize: 11 }} axisLine={false} tickLine={false} />
-                  <Tooltip
-                    contentStyle={{ background: '#292B2D', border: '1px solid rgba(216,182,108,0.2)', borderRadius: '8px', color: '#fff' }}
-                    cursor={{ fill: 'rgba(255,255,255,0.03)' }}
-                  />
-                  <Bar dataKey="value" radius={[6, 6, 0, 0]}>
-                    {chartData.map((entry, i) => (
-                      <Cell key={i} fill={entry.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            )}
-          </motion.div>
-
-          {/* Top students */}
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 }}
-            className="card-dark p-5"
-          >
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-sm font-semibold" style={{ color: '#D8B66C', fontFamily: '"Noto Serif SC", serif' }}>
-                XP排行榜
-              </h2>
-              <Link to="/admin/aq-students" className="text-xs" style={{ color: '#777' }}>
-                全部学员 →
-              </Link>
-            </div>
-            <div className="space-y-2">
-              {topStudents.length === 0 && (
-                <p className="text-sm text-center py-6" style={{ color: '#444' }}>暂无数据</p>
-              )}
-              {topStudents.map((s: any, i: number) => (
-                <div key={i} className="flex items-center gap-3 py-1.5">
-                  <span className="w-5 text-xs font-bold text-center" style={{ color: i < 3 ? '#D8B66C' : '#555' }}>
-                    {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`}
-                  </span>
-                  <div
-                    className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0"
-                    style={{ background: 'rgba(216,182,108,0.15)', color: '#D8B66C' }}
-                  >
-                    {s.full_name?.[0] ?? '?'}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm truncate text-white">{s.full_name}</p>
-                    {s.student_category === 'bayan_center' && (
-                      <p className="text-xs" style={{ color: '#D8B66C' }}>🎓 百言</p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Zap className="h-3 w-3" style={{ color: '#D8B66C' }} />
-                    <span className="text-xs font-bold" style={{ color: '#D8B66C' }}>
-                      {(s.xp_total ?? 0).toLocaleString()}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        </div>
-
-        {/* Recent enrollments */}
+        {/* Chart */}
         <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.35 }}
-          className="card-dark p-5"
+          initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}
+          style={{
+            background: "#111E14", border: "1px solid rgba(16,185,129,0.12)",
+            borderRadius: "1rem", padding: "1.25rem", marginBottom: 24,
+          }}
         >
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-sm font-semibold" style={{ color: '#D8B66C', fontFamily: '"Noto Serif SC", serif' }}>
-              最近课程注册
-            </h2>
-            <Link to="/admin/aq-courses" className="text-xs" style={{ color: '#777' }}>
-              管理课程 →
-            </Link>
-          </div>
-          {recentEnrollments.length === 0 ? (
-            <p className="text-sm text-center py-6" style={{ color: '#444' }}>暂无注册记录</p>
+          <h2 style={{ fontSize: 15, fontWeight: 600, color: "#F0FDF4", marginBottom: 16 }}>Top Students by XP</h2>
+          {topStudents && topStudents.length > 0 ? (
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart data={topStudents} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
+                <XAxis dataKey="name" tick={{ fill: "#6B7280", fontSize: 11 }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fill: "#6B7280", fontSize: 10 }} axisLine={false} tickLine={false} />
+                <Tooltip
+                  contentStyle={{ background: "#0C1810", border: "1px solid rgba(16,185,129,0.2)", borderRadius: 8, color: "#F0FDF4" }}
+                  cursor={{ fill: "rgba(16,185,129,0.06)" }}
+                />
+                <Bar dataKey="xp" radius={[6,6,0,0]}>
+                  {(topStudents ?? []).map((_: any, i: number) => (
+                    <Cell key={i} fill={i === 0 ? "#F59E0B" : i === 1 ? "#34D399" : "#10B981"} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           ) : (
-            <div className="space-y-2">
-              {recentEnrollments.map((e: any, i: number) => (
-                <div
-                  key={e.id ?? i}
-                  className="flex items-center justify-between py-2"
-                  style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}
-                >
-                  <div>
-                    <p className="text-sm text-white">{e.profiles?.full_name ?? '—'}</p>
-                    <p className="text-xs" style={{ color: '#777', fontFamily: '"Noto Serif SC", serif' }}>
-                      {e.courses?.title_zh ?? '—'}
-                    </p>
-                  </div>
-                  {e.profiles?.student_category === 'bayan_center' && (
-                    <span className="xp-badge">百言</span>
-                  )}
-                </div>
-              ))}
+            <div style={{ height: 200, display: "flex", alignItems: "center", justifyContent: "center", color: "#4B5563", fontSize: 13 }}>
+              No student data yet
             </div>
           )}
         </motion.div>
 
         {/* Quick links */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {[
-            { label: '管理学员', icon: Users, to: '/admin/aq-students' },
-            { label: '课程管理', icon: BookOpen, to: '/admin/aq-courses' },
-            { label: '挑战管理', icon: Trophy, to: '/admin/aq-challenges' },
-            { label: '数据报告', icon: TrendingUp, to: '/admin/analytics' },
-          ].map(({ label, icon: Icon, to }, i) => (
-            <motion.div
-              key={to}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.4 + i * 0.04 }}
-            >
-              <Link to={to}>
-                <div className="card-dark p-4 flex flex-col items-center gap-2 text-center cursor-pointer hover:border-gold/40 transition-colors">
-                  <Icon className="h-5 w-5" style={{ color: '#D8B66C' }} />
-                  <span className="text-xs" style={{ color: '#B8B8B8', fontFamily: '"Noto Serif SC", serif' }}>
-                    {label}
-                  </span>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }}>
+          <h2 style={{ fontSize: 15, fontWeight: 600, color: "#F0FDF4", marginBottom: 12 }}>Quick Actions</h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 10 }}>
+            {[
+              { label: "Manage Students", path: "/admin/aq-students", icon: Users, color: "#10B981" },
+              { label: "Manage Courses",  path: "/admin/aq-courses",  icon: BookOpen, color: "#F59E0B" },
+              { label: "Challenges",      path: "/admin/aq-challenges", icon: Trophy, color: "#FB923C" },
+            ].map(({ label, path, icon: Icon, color }) => (
+              <Link key={path} to={path} style={{ textDecoration: "none" }}>
+                <div style={{
+                  background: `${color}08`, border: `1px solid ${color}25`,
+                  borderRadius: "0.875rem", padding: "1rem",
+                  display: "flex", alignItems: "center", gap: 10,
+                  transition: "background 0.15s",
+                }}>
+                  <Icon size={18} color={color} />
+                  <span style={{ fontSize: 13, fontWeight: 600, color: "#F0FDF4" }}>{label}</span>
                 </div>
               </Link>
-            </motion.div>
-          ))}
-        </div>
+            ))}
+          </div>
+        </motion.div>
       </div>
     </AppShell>
   );
