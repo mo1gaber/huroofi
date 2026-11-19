@@ -65,8 +65,10 @@ export default function AQProfilePage() {
   }
 
   async function handleLanguageChange(code: string) {
+    // Store in our dedicated localStorage key so i18n picks it up on reload
+    localStorage.setItem('aq-language', code);
     await i18n.changeLanguage(code);
-    // Save to profile
+    // Save to Supabase profile
     if (user?.id) {
       await supabase
         .from('profiles')

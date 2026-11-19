@@ -187,7 +187,7 @@ export default function LoginPage() {
             {LANGUAGES.map(({ code, label }) => (
               <button
                 key={code}
-                onClick={() => i18n.changeLanguage(code)}
+                onClick={() => { localStorage.setItem('aq-language', code); i18n.changeLanguage(code); }}
                 className="px-2 py-1 rounded-md text-xs font-medium transition-colors"
                 style={{
                   backgroundColor:

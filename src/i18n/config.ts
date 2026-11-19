@@ -9,22 +9,39 @@ import enTranslations from './locales/en.json';
 const resources = {
   ar: { translation: arTranslations },
   zh: { translation: zhTranslations },
-  en: { translation: enTranslations }
+  en: { translation: enTranslations },
 };
+
+/** Apply RTL + Arabic font to <html> whenever language changes */
+function applyDirection(lang: string) {
+  const isRTL = lang === 'ar';
+  document.documentElement.dir  = isRTL ? 'rtl' : 'ltr';
+  document.documentElement.lang = lang;
+  if (isRTL) {
+    document.documentElement.setAttribute('data-arabic', 'true');
+  } else {
+    document.documentElement.removeAttribute('data-arabic');
+  }
+}
 
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources,
-    fallbackLng: 'zh', // Default to Chinese
-    interpolation: {
-      escapeValue: false // React already escapes values
-    },
+    fallbackLng: 'zh',
+    interpolation: { escapeValue: false },
     detection: {
       order: ['localStorage', 'navigator'],
-      caches: ['localStorage']
-    }
+      caches: ['localStorage'],
+      lookupLocalStorage: 'aq-language', // dedicated key
+    },
   });
+
+// Apply on startup
+applyDirection(i18n.language);
+
+// Apply whenever user switches language
+i18n.on('languageChanged', applyDirection);
 
 export default i18n;
