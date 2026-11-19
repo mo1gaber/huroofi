@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { Zap, Flame, BookOpen, Trophy, ChevronRight, Star } from "lucide-react";
+import { Zap, Flame, BookOpen, Trophy, ChevronRight, Star, Gamepad2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { StudentShell } from "../../components/layout/StudentShell";
@@ -146,11 +146,43 @@ export default function StudentDashboard() {
         </motion.div>
 
         {/* Stats grid */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 20 }}>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 10, marginBottom: 16 }}>
           <StatCard icon={Flame} value={streak} label={isAr ? "أيام" : isZh ? "连击" : "Streak"} color="#F97316" delay={0.15} />
           <StatCard icon={BookOpen} value={lessonsCount ?? 0} label={isAr ? "دروس" : isZh ? "课程" : "Lessons"} color="#10B981" delay={0.2} />
           <StatCard icon={Star} value="—" label={isAr ? "إنجازات" : isZh ? "成就" : "Badges"} color="#F59E0B" delay={0.25} />
         </div>
+
+        {/* Games Promo Banner */}
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.28 }} style={{ marginBottom: 16 }}>
+          <Link to="/student/games" style={{ textDecoration: "none" }}>
+            <div style={{
+              background: "linear-gradient(135deg, rgba(16,185,129,0.15) 0%, rgba(245,158,11,0.1) 100%)",
+              border: "1px solid rgba(16,185,129,0.25)",
+              borderRadius: "1rem", padding: "1rem 1.25rem",
+              display: "flex", alignItems: "center", justifyContent: "space-between",
+            }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                <div style={{
+                  width: 44, height: 44, borderRadius: "0.75rem",
+                  background: "linear-gradient(135deg, #10B981, #059669)",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  boxShadow: "0 4px 12px rgba(16,185,129,0.3)",
+                }}>
+                  <Gamepad2 size={24} color="#fff" />
+                </div>
+                <div>
+                  <h3 style={{ fontSize: 15, fontWeight: 700, color: "#F0FDF4", margin: 0 }}>
+                    {isAr ? "ساحة الألعاب التعليمية" : isZh ? "游戏学习专区" : "Learning Games Hub"}
+                  </h3>
+                  <p style={{ fontSize: 12, color: "#10B981", margin: "2px 0 0" }}>
+                    {isAr ? "6 ألعاب تفاعلية لتعلم العربية" : isZh ? "6款互动趣味游戏" : "6 interactive Arabic learning games"}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight size={18} color="#10B981" />
+            </div>
+          </Link>
+        </motion.div>
 
         {/* Streak banner */}
         {streak > 0 && (

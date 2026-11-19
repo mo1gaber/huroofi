@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, BookOpen, Trophy, TrendingUp, User } from "lucide-react";
+import { Home, BookOpen, Trophy, Gamepad2, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface StudentShellProps { children: React.ReactNode; }
@@ -7,8 +7,8 @@ interface StudentShellProps { children: React.ReactNode; }
 const NAV = [
   { icon: Home,       label: "Home",       labelZh: "首页",   labelAr: "الرئيسية",  path: "/student" },
   { icon: BookOpen,   label: "Learn",      labelZh: "学习",   labelAr: "التعلم",    path: "/student/learn" },
+  { icon: Gamepad2,   label: "Games",      labelZh: "游戏",   labelAr: "الألعاب",   path: "/student/games" },
   { icon: Trophy,     label: "Challenge",  labelZh: "挑战",   labelAr: "التحديات",  path: "/student/challenges" },
-  { icon: TrendingUp, label: "Progress",   labelZh: "进度",   labelAr: "التقدم",    path: "/student/progress" },
   { icon: User,       label: "Profile",    labelZh: "我",     labelAr: "حسابي",     path: "/student/profile" },
 ];
 
